@@ -1088,13 +1088,24 @@ export default function LandingPage() {
             </Modal>
 
             {/* AUTH MODAL */}
-            {showModal && (
-                <div className="fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-3 sm:p-4 backdrop-blur-md">
-                    <div className="bg-[#0f1118] border border-slate-800 rounded-3xl max-w-[460px] w-full p-6 sm:p-8 shadow-2xl relative flex flex-col items-center max-h-[92vh] overflow-y-auto custom-scrollbar text-white">
+            {showModal && (() => {
+                const authCardClass = isLight
+                    ? "bg-white border-slate-200 text-slate-900"
+                    : "bg-[#0f1118] border-slate-800 text-white";
+                const authInputClass = isLight
+                    ? "bg-slate-50 border-slate-300 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500"
+                    : "bg-[#0B0C10] border-slate-800 text-white placeholder:text-slate-500 focus:border-indigo-500";
+                const authLabelClass = isLight ? "text-slate-600" : "text-slate-400";
+                const authMutedText = isLight ? "text-slate-600" : "text-slate-400";
+                const authIconClass = isLight ? "text-slate-400" : "text-slate-500";
+
+                return (
+                <div className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-3 sm:p-4 backdrop-blur-md">
+                    <div className={`${authCardClass} border rounded-3xl max-w-[460px] w-full p-6 sm:p-8 shadow-2xl relative flex flex-col items-center max-h-[92vh] overflow-y-auto custom-scrollbar`}>
                         <button
                             type="button"
                             onClick={() => setShowModal(false)}
-                            className="absolute top-4 right-4 text-slate-400 hover:text-white p-2 cursor-pointer bg-slate-900 rounded-full hover:bg-slate-800 border border-slate-700"
+                            className={`absolute top-4 right-4 p-2 cursor-pointer rounded-full border transition-colors ${isLight ? "bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-600 hover:text-slate-900" : "bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-400 hover:text-white"}`}
                             aria-label="Close modal"
                         >
                             <X className="w-4 h-4" />
@@ -1106,7 +1117,7 @@ export default function LandingPage() {
                                 alt="AuraBuild Logo"
                                 className="w-12 h-12 object-contain"
                             />
-                            <h2 className="font-display font-bold text-white text-xl tracking-tight">
+                            <h2 className={`font-display font-bold text-xl tracking-tight ${isLight ? "text-slate-900" : "text-white"}`}>
                                 {stepState === "avatar"
                                     ? "Personalize Identity"
                                     : authMode === "signup"
@@ -1115,7 +1126,7 @@ export default function LandingPage() {
                                             ? "Reset Password"
                                             : "Welcome Back"}
                             </h2>
-                            <p className="text-xs text-slate-400 max-w-xs">
+                            <p className={`text-xs max-w-xs ${authMutedText}`}>
                                 {stepState === "avatar"
                                     ? "Choose an avatar for your workspace studio profile."
                                     : authMode === "signup"
@@ -1127,18 +1138,22 @@ export default function LandingPage() {
                         </div>
 
                         {stepState !== "avatar" && authMode !== "reset" && (
-                            <div className="w-full grid grid-cols-2 p-1 bg-slate-900 border border-slate-800 rounded-2xl mb-5 text-xs font-bold">
+                            <div className={`w-full grid grid-cols-2 p-1 border rounded-2xl mb-5 text-xs font-bold ${isLight ? "bg-slate-100 border-slate-200" : "bg-slate-900 border-slate-800"}`}>
                                 <button
                                     type="button"
                                     onClick={() => { setAuthMode("login"); setAuthError(""); setAuthNotice(""); }}
-                                    className={`py-2 rounded-xl transition-all cursor-pointer ${authMode === "login" ? "bg-white text-slate-950" : "text-slate-400 hover:text-white"}`}
+                                    className={`py-2 rounded-xl transition-all cursor-pointer ${authMode === "login"
+                                        ? (isLight ? "bg-indigo-600 text-white shadow-sm" : "bg-white text-slate-950")
+                                        : (isLight ? "text-slate-600 hover:text-slate-900" : "text-slate-400 hover:text-white")}`}
                                 >
                                     Sign In
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => { setAuthMode("signup"); setAuthError(""); setAuthNotice(""); }}
-                                    className={`py-2 rounded-xl transition-all cursor-pointer ${authMode === "signup" ? "bg-white text-slate-950" : "text-slate-400 hover:text-white"}`}
+                                    className={`py-2 rounded-xl transition-all cursor-pointer ${authMode === "signup"
+                                        ? (isLight ? "bg-indigo-600 text-white shadow-sm" : "bg-white text-slate-950")
+                                        : (isLight ? "text-slate-600 hover:text-slate-900" : "text-slate-400 hover:text-white")}`}
                                 >
                                     Create Account
                                 </button>
@@ -1146,22 +1161,22 @@ export default function LandingPage() {
                         )}
 
                         {authNotice && (
-                            <div className="w-full mb-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-start gap-2">
+                            <div className={`w-full mb-4 p-3 rounded-xl border text-xs flex items-start gap-2 ${isLight ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"}`}>
                                 <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
                                 <span>{authNotice}</span>
                             </div>
                         )}
 
                         {authError && (
-                            <div className="w-full mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-start gap-2">
-                                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                            <div className={`w-full mb-4 p-3 rounded-xl border text-xs flex items-start gap-2 ${isLight ? "bg-rose-50 border-rose-200 text-rose-700" : "bg-rose-500/10 border-rose-500/30 text-rose-300"}`}>
+                                <AlertCircle className={`w-4 h-4 shrink-0 mt-0.5 ${isLight ? "text-rose-600" : "text-rose-400"}`} />
                                 <div className="flex-1 leading-relaxed">
                                     <div>{authError}</div>
                                     {authError.includes("already exists") && (
                                         <button
                                             type="button"
                                             onClick={() => { setAuthMode("login"); setAuthError(""); }}
-                                            className="block mt-1 text-indigo-400 font-bold underline cursor-pointer"
+                                            className={`block mt-1 font-bold underline cursor-pointer ${isLight ? "text-indigo-700" : "text-indigo-400"}`}
                                         >
                                             Switch to Sign In →
                                         </button>
@@ -1177,9 +1192,9 @@ export default function LandingPage() {
                                 className="w-full space-y-4"
                             >
                                 <div className="space-y-1">
-                                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest pl-1">Account Email</label>
+                                    <label className={`text-[10px] font-bold uppercase tracking-widest pl-1 ${authLabelClass}`}>Account Email</label>
                                     <div className="relative">
-                                        <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                                        <Mail className={`absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ${authIconClass}`} />
                                         <input
                                             required
                                             type="email"
@@ -1187,7 +1202,7 @@ export default function LandingPage() {
                                             value={formData.email}
                                             onChange={handleInputChange}
                                             placeholder="developer@domain.com"
-                                            className="w-full bg-[#0B0C10] border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white focus:outline-none focus:border-indigo-500"
+                                            className={`w-full border rounded-xl py-2.5 pl-10 pr-4 text-sm focus:outline-none ${authInputClass}`}
                                         />
                                     </div>
                                 </div>
@@ -1195,7 +1210,7 @@ export default function LandingPage() {
                                 {resetStep === "confirm" && (
                                     <>
                                         <div className="space-y-1">
-                                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest pl-1">6-Digit Reset Code</label>
+                                            <label className={`text-[10px] font-bold uppercase tracking-widest pl-1 ${authLabelClass}`}>6-Digit Reset Code</label>
                                             <input
                                                 required
                                                 type="text"
@@ -1203,11 +1218,11 @@ export default function LandingPage() {
                                                 value={formData.resetCode}
                                                 onChange={handleInputChange}
                                                 placeholder="Enter 6-digit code"
-                                                className="w-full bg-[#0B0C10] border border-slate-800 rounded-xl py-2.5 px-4 text-sm font-mono tracking-widest text-white focus:outline-none focus:border-indigo-500"
+                                                className={`w-full border rounded-xl py-2.5 px-4 text-sm font-mono tracking-widest focus:outline-none ${authInputClass}`}
                                             />
                                         </div>
                                         <div className="space-y-1">
-                                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest pl-1">New Password (min 8 chars)</label>
+                                            <label className={`text-[10px] font-bold uppercase tracking-widest pl-1 ${authLabelClass}`}>New Password (min 8 chars)</label>
                                             <input
                                                 required
                                                 type="password"
@@ -1215,7 +1230,7 @@ export default function LandingPage() {
                                                 value={formData.password}
                                                 onChange={handleInputChange}
                                                 placeholder="Choose new password"
-                                                className="w-full bg-[#0B0C10] border border-slate-800 rounded-xl py-2.5 px-4 text-sm text-white focus:outline-none focus:border-indigo-500"
+                                                className={`w-full border rounded-xl py-2.5 px-4 text-sm focus:outline-none ${authInputClass}`}
                                             />
                                         </div>
                                     </>
@@ -1233,7 +1248,7 @@ export default function LandingPage() {
                                 <button
                                     type="button"
                                     onClick={() => { setAuthMode("login"); setAuthError(""); setAuthNotice(""); }}
-                                    className="w-full text-xs text-slate-400 hover:text-white cursor-pointer"
+                                    className={`w-full text-xs cursor-pointer ${isLight ? "text-slate-600 hover:text-slate-900" : "text-slate-400 hover:text-white"}`}
                                 >
                                     ← Back to Sign In
                                 </button>
@@ -1244,19 +1259,23 @@ export default function LandingPage() {
                         {authMode === "login" && stepState !== "avatar" && (
                             <form onSubmit={handleLoginSubmit} className="w-full space-y-4">
                                 <div className="flex justify-between items-center pb-1 text-xs">
-                                    <span className="text-[10px] uppercase tracking-widest font-bold text-slate-400">Method</span>
+                                    <span className={`text-[10px] uppercase tracking-widest font-bold ${authLabelClass}`}>Method</span>
                                     <div className="flex gap-2">
                                         <button
                                             type="button"
                                             onClick={() => { setLoginMethod("password"); setAuthError(""); }}
-                                            className={`text-[11px] font-bold px-2.5 py-1 rounded-lg cursor-pointer ${loginMethod === "password" ? "bg-indigo-500/20 text-indigo-300 border border-indigo-500/30" : "text-slate-500 hover:text-slate-300"}`}
+                                            className={`text-[11px] font-bold px-2.5 py-1 rounded-lg cursor-pointer ${loginMethod === "password"
+                                                ? (isLight ? "bg-indigo-50 text-indigo-700 border border-indigo-200" : "bg-indigo-500/20 text-indigo-300 border border-indigo-500/30")
+                                                : (isLight ? "text-slate-600 hover:text-slate-900" : "text-slate-500 hover:text-slate-300")}`}
                                         >
                                             Email & Password
                                         </button>
                                         <button
                                             type="button"
                                             onClick={() => { setLoginMethod("code"); setAuthError(""); }}
-                                            className={`text-[11px] font-bold px-2.5 py-1 rounded-lg cursor-pointer ${loginMethod === "code" ? "bg-indigo-500/20 text-indigo-300 border border-indigo-500/30" : "text-slate-500 hover:text-slate-300"}`}
+                                            className={`text-[11px] font-bold px-2.5 py-1 rounded-lg cursor-pointer ${loginMethod === "code"
+                                                ? (isLight ? "bg-indigo-50 text-indigo-700 border border-indigo-200" : "bg-indigo-500/20 text-indigo-300 border border-indigo-500/30")
+                                                : (isLight ? "text-slate-600 hover:text-slate-900" : "text-slate-500 hover:text-slate-300")}`}
                                         >
                                             Access Code
                                         </button>
@@ -1266,9 +1285,9 @@ export default function LandingPage() {
                                 {loginMethod === "password" ? (
                                     <>
                                         <div className="space-y-1">
-                                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest pl-1">Email</label>
+                                            <label className={`text-[10px] font-bold uppercase tracking-widest pl-1 ${authLabelClass}`}>Email</label>
                                             <div className="relative">
-                                                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                                                <Mail className={`absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ${authIconClass}`} />
                                                 <input
                                                     required
                                                     type="email"
@@ -1276,14 +1295,14 @@ export default function LandingPage() {
                                                     value={formData.email}
                                                     onChange={handleInputChange}
                                                     placeholder="developer@domain.com"
-                                                    className="w-full bg-[#0B0C10] border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white focus:outline-none focus:border-indigo-500"
+                                                    className={`w-full border rounded-xl py-2.5 pl-10 pr-4 text-sm focus:outline-none ${authInputClass}`}
                                                 />
                                             </div>
                                         </div>
                                         <div className="space-y-1">
-                                            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest pl-1">Password</label>
+                                            <label className={`text-[10px] font-bold uppercase tracking-widest pl-1 ${authLabelClass}`}>Password</label>
                                             <div className="relative">
-                                                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                                                <Lock className={`absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ${authIconClass}`} />
                                                 <input
                                                     required
                                                     type={showPassword ? "text" : "password"}
@@ -1291,12 +1310,13 @@ export default function LandingPage() {
                                                     value={formData.password}
                                                     onChange={handleInputChange}
                                                     placeholder="Enter password"
-                                                    className="w-full bg-[#0B0C10] border border-slate-800 rounded-xl py-2.5 pl-10 pr-11 text-sm text-white focus:outline-none focus:border-indigo-500"
+                                                    className={`w-full border rounded-xl py-2.5 pl-10 pr-11 text-sm focus:outline-none ${authInputClass}`}
                                                 />
                                                 <button
                                                     type="button"
                                                     onClick={() => setShowPassword(!showPassword)}
-                                                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 cursor-pointer"
+                                                    aria-label={showPassword ? "Hide password" : "Show password"}
+                                                    className={`absolute right-3.5 top-1/2 -translate-y-1/2 cursor-pointer ${isLight ? "text-slate-500 hover:text-slate-800" : "text-slate-500 hover:text-slate-300"}`}
                                                 >
                                                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                                                 </button>
@@ -1305,7 +1325,7 @@ export default function LandingPage() {
                                                 <button
                                                     type="button"
                                                     onClick={() => { setAuthMode("reset"); setResetStep("request"); setAuthError(""); }}
-                                                    className="text-[11px] text-indigo-400 hover:text-indigo-300 font-medium cursor-pointer"
+                                                    className={`text-[11px] font-medium cursor-pointer ${isLight ? "text-indigo-600 hover:text-indigo-700" : "text-indigo-400 hover:text-indigo-300"}`}
                                                 >
                                                     Forgot password?
                                                 </button>
@@ -1314,9 +1334,9 @@ export default function LandingPage() {
                                     </>
                                 ) : (
                                     <div className="space-y-1">
-                                        <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest pl-1">Workspace Access Code</label>
+                                        <label className={`text-[10px] font-bold uppercase tracking-widest pl-1 ${authLabelClass}`}>Workspace Access Code</label>
                                         <div className="relative">
-                                            <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                                            <KeyRound className={`absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ${authIconClass}`} />
                                             <input
                                                 required
                                                 type="text"
@@ -1324,7 +1344,7 @@ export default function LandingPage() {
                                                 value={formData.code}
                                                 onChange={handleInputChange}
                                                 placeholder="Paste workspace key"
-                                                className="w-full bg-[#0B0C10] border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm font-mono text-white focus:outline-none focus:border-indigo-500"
+                                                className={`w-full border rounded-xl py-2.5 pl-10 pr-4 text-sm font-mono focus:outline-none ${authInputClass}`}
                                             />
                                         </div>
                                     </div>
@@ -1333,23 +1353,23 @@ export default function LandingPage() {
                                 <button
                                     disabled={isLoading}
                                     type="submit"
-                                    className="w-full py-3 rounded-xl bg-white hover:bg-slate-200 text-slate-950 text-sm font-bold flex items-center justify-center gap-2 cursor-pointer"
+                                    className={`w-full py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors ${isLight ? "bg-indigo-600 hover:bg-indigo-700 text-white" : "bg-white hover:bg-slate-200 text-slate-950"}`}
                                 >
                                     {isLoading && <Loader2 className="w-4 h-4 animate-spin" />}
                                     {isLoading ? "Signing in..." : "Sign In"}
                                 </button>
 
                                 <div className="relative flex py-2 items-center">
-                                    <div className="flex-grow border-t border-slate-800" />
+                                    <div className={`flex-grow border-t ${isLight ? "border-slate-200" : "border-slate-800"}`} />
                                     <span className="mx-3 text-[10px] uppercase tracking-wider text-slate-500 font-bold">Or continue with</span>
-                                    <div className="flex-grow border-t border-slate-800" />
+                                    <div className={`flex-grow border-t ${isLight ? "border-slate-200" : "border-slate-800"}`} />
                                 </div>
 
                                 <div className="flex justify-center gap-4">
                                     <GoogleLogin
                                         onSuccess={handleGoogleSuccess}
                                         onError={() => setAuthError("Google authentication failed.")}
-                                        theme="filled_black"
+                                        theme={isLight ? "outline" : "filled_black"}
                                         size="large"
                                         type="icon"
                                         shape="circle"
@@ -1372,9 +1392,9 @@ export default function LandingPage() {
                         {authMode === "signup" && stepState !== "avatar" && (
                             <form onSubmit={handleRegisterSubmit} className="w-full space-y-3.5">
                                 <div className="space-y-1">
-                                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest pl-1">Full Name</label>
+                                    <label className={`text-[10px] font-bold uppercase tracking-widest pl-1 ${authLabelClass}`}>Full Name</label>
                                     <div className="relative">
-                                        <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                                        <User className={`absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ${authIconClass}`} />
                                         <input
                                             required
                                             type="text"
@@ -1382,15 +1402,15 @@ export default function LandingPage() {
                                             value={formData.name}
                                             onChange={handleInputChange}
                                             placeholder="e.g. Ada Lovelace"
-                                            className="w-full bg-[#0B0C10] border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white focus:outline-none focus:border-indigo-500"
+                                            className={`w-full border rounded-xl py-2.5 pl-10 pr-4 text-sm focus:outline-none ${authInputClass}`}
                                         />
                                     </div>
                                 </div>
 
                                 <div className="space-y-1">
-                                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest pl-1">Email</label>
+                                    <label className={`text-[10px] font-bold uppercase tracking-widest pl-1 ${authLabelClass}`}>Email</label>
                                     <div className="relative">
-                                        <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                                        <Mail className={`absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ${authIconClass}`} />
                                         <input
                                             required
                                             type="email"
@@ -1398,15 +1418,15 @@ export default function LandingPage() {
                                             value={formData.email}
                                             onChange={handleInputChange}
                                             placeholder="developer@domain.com"
-                                            className="w-full bg-[#0B0C10] border border-slate-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white focus:outline-none focus:border-indigo-500"
+                                            className={`w-full border rounded-xl py-2.5 pl-10 pr-4 text-sm focus:outline-none ${authInputClass}`}
                                         />
                                     </div>
                                 </div>
 
                                 <div className="space-y-1">
-                                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest pl-1">Password</label>
+                                    <label className={`text-[10px] font-bold uppercase tracking-widest pl-1 ${authLabelClass}`}>Password</label>
                                     <div className="relative">
-                                        <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                                        <Lock className={`absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ${authIconClass}`} />
                                         <input
                                             required
                                             type={showPassword ? "text" : "password"}
@@ -1414,12 +1434,13 @@ export default function LandingPage() {
                                             value={formData.password}
                                             onChange={handleInputChange}
                                             placeholder="Min 8 characters"
-                                            className="w-full bg-[#0B0C10] border border-slate-800 rounded-xl py-2.5 pl-10 pr-11 text-sm text-white focus:outline-none focus:border-indigo-500"
+                                            className={`w-full border rounded-xl py-2.5 pl-10 pr-11 text-sm focus:outline-none ${authInputClass}`}
                                         />
                                         <button
                                             type="button"
                                             onClick={() => setShowPassword(!showPassword)}
-                                            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 cursor-pointer"
+                                            aria-label={showPassword ? "Hide password" : "Show password"}
+                                            className={`absolute right-3.5 top-1/2 -translate-y-1/2 cursor-pointer ${isLight ? "text-slate-500 hover:text-slate-800" : "text-slate-500 hover:text-slate-300"}`}
                                         >
                                             {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                                         </button>
@@ -1430,9 +1451,9 @@ export default function LandingPage() {
                                                 <span className="text-slate-500">Strength</span>
                                                 <span className={`font-bold ${passwordStrength.text}`}>{passwordStrength.label}</span>
                                             </div>
-                                            <div className="grid grid-cols-4 gap-1 h-1.5 bg-slate-900 rounded-full overflow-hidden">
+                                            <div className={`grid grid-cols-4 gap-1 h-1.5 rounded-full overflow-hidden ${isLight ? "bg-slate-200" : "bg-slate-900"}`}>
                                                 {[1, 2, 3, 4].map((lvl) => (
-                                                    <div key={lvl} className={`h-full rounded-full ${passwordStrength.score >= lvl ? passwordStrength.color : "bg-slate-800"}`} />
+                                                    <div key={lvl} className={`h-full rounded-full ${passwordStrength.score >= lvl ? passwordStrength.color : (isLight ? "bg-slate-300" : "bg-slate-800")}`} />
                                                 ))}
                                             </div>
                                         </div>
@@ -1440,9 +1461,9 @@ export default function LandingPage() {
                                 </div>
 
                                 <div className="space-y-1">
-                                    <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest pl-1">Confirm Password</label>
+                                    <label className={`text-[10px] font-bold uppercase tracking-widest pl-1 ${authLabelClass}`}>Confirm Password</label>
                                     <div className="relative">
-                                        <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                                        <Lock className={`absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 ${authIconClass}`} />
                                         <input
                                             required
                                             type={showConfirmPassword ? "text" : "password"}
@@ -1450,12 +1471,13 @@ export default function LandingPage() {
                                             value={formData.confirmPassword}
                                             onChange={handleInputChange}
                                             placeholder="Re-type password"
-                                            className="w-full bg-[#0B0C10] border border-slate-800 rounded-xl py-2.5 pl-10 pr-11 text-sm text-white focus:outline-none focus:border-indigo-500"
+                                            className={`w-full border rounded-xl py-2.5 pl-10 pr-11 text-sm focus:outline-none ${authInputClass}`}
                                         />
                                         <button
                                             type="button"
                                             onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                                            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 cursor-pointer"
+                                            aria-label={showConfirmPassword ? "Hide password confirmation" : "Show password confirmation"}
+                                            className={`absolute right-3.5 top-1/2 -translate-y-1/2 cursor-pointer ${isLight ? "text-slate-500 hover:text-slate-800" : "text-slate-500 hover:text-slate-300"}`}
                                         >
                                             {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                                         </button>
@@ -1476,18 +1498,18 @@ export default function LandingPage() {
                         {/* AVATAR STEP */}
                         {stepState === "avatar" && (
                             <div className="w-full space-y-4 text-center">
-                                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-bold">
+                                <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${isLight ? "bg-emerald-50 text-emerald-700" : "bg-emerald-500/20 text-emerald-400"}`}>
                                     <CheckCircle2 className="w-3.5 h-3.5" />
                                     Account Created
                                 </div>
-                                <p className="text-xs text-slate-400">Pick an avatar to finish entering your dashboard:</p>
+                                <p className={`text-xs ${authMutedText}`}>Pick an avatar to finish entering your dashboard:</p>
                                 <div className="grid grid-cols-4 gap-2.5 max-h-[210px] overflow-y-auto pr-1 custom-scrollbar">
                                     {FUN_AVATARS.slice(0, visibleAvatars).map((avatar) => (
                                         <button
                                             key={avatar.id}
                                             type="button"
                                             onClick={() => handleAvatarSelect(avatar.emoji)}
-                                            className="h-14 flex items-center justify-center text-2xl bg-[#0B0C10] border border-slate-800 rounded-xl hover:border-indigo-500 hover:scale-105 transition-all cursor-pointer"
+                                            className={`h-14 flex items-center justify-center text-2xl border rounded-xl hover:border-indigo-500 hover:scale-105 transition-all cursor-pointer ${isLight ? "bg-slate-50 border-slate-200 hover:bg-white" : "bg-[#0B0C10] border-slate-800"}`}
                                             title={avatar.label}
                                         >
                                             {avatar.emoji}
@@ -1498,7 +1520,7 @@ export default function LandingPage() {
                                     <button
                                         type="button"
                                         onClick={() => setVisibleAvatars(FUN_AVATARS.length)}
-                                        className="w-full py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold text-slate-300 cursor-pointer"
+                                        className={`w-full py-2 rounded-xl border text-xs font-semibold cursor-pointer ${isLight ? "bg-slate-100 border-slate-200 text-slate-700" : "bg-slate-900 border-slate-800 text-slate-300"}`}
                                     >
                                         Show All {FUN_AVATARS.length} Avatars
                                     </button>
@@ -1506,7 +1528,7 @@ export default function LandingPage() {
                                 <button
                                     type="button"
                                     onClick={() => handleAvatarSelect("🐱")}
-                                    className="text-xs text-indigo-400 hover:underline cursor-pointer"
+                                    className={`text-xs hover:underline cursor-pointer ${isLight ? "text-indigo-600" : "text-indigo-400"}`}
                                 >
                                     Skip & open dashboard →
                                 </button>
@@ -1514,7 +1536,8 @@ export default function LandingPage() {
                         )}
                     </div>
                 </div>
-            )}
+                );
+            })()}
         </div>
     );
 }

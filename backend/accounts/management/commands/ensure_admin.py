@@ -5,7 +5,41 @@ from django.core.management.base import BaseCommand
 
 from accounts.models import UserProfile
 
-User = get_user_model()
+
+def ensure_admin_user(email=None, password=None, name=None):
+    """Idempotently create or promote a staff superuser when email and password are provided."""
+    resolved_email = (email if email is not None else os.getenv('ADMIN_EMAIL') or '').strip().lower()
+    resolved_password = password if password is not None else (os.getenv('ADMIN_PASSWORD') or '')
+    resolved_name = (name if name is not None else os.getenv('ADMIN_NAME') or 'AuraBuild Admin').strip()
+
+    if not resolved_email or not resolved_password:
+        return None, False
+
+    User = get_user_model()
+    user = User.objects.filter(email__iexact=resolved_email).first()
+    created = False
+    if user is None:
+        user = User.objects.create_user(
+            username=resolved_email,
+            email=resolved_email,
+            password=resolved_password,
+            first_name=resolved_name,
+        )
+        created = True
+    else:
+        user.username = resolved_email
+        user.email = resolved_email
+        if not user.first_name:
+            user.first_name = resolved_name
+        user.set_password(resolved_password)
+
+    user.is_staff = True
+    user.is_superuser = True
+    user.is_active = True
+    user.save()
+
+    UserProfile.objects.get_or_create(user=user)
+    return user, created
 
 
 class Command(BaseCommand):
@@ -17,37 +51,14 @@ class Command(BaseCommand):
         parser.add_argument('--name', dest='name', default=None, help='Admin display name (defaults to ADMIN_NAME env var)')
 
     def handle(self, *args, **options):
-        email = (options.get('email') or os.getenv('ADMIN_EMAIL') or '').strip().lower()
-        password = options.get('password') or os.getenv('ADMIN_PASSWORD') or ''
-        name = (options.get('name') or os.getenv('ADMIN_NAME') or 'AuraBuild Admin').strip()
-
-        if not email or not password:
+        user, created = ensure_admin_user(
+            email=options.get('email'),
+            password=options.get('password'),
+            name=options.get('name'),
+        )
+        if user is None:
             self.stdout.write("ensure_admin: ADMIN_EMAIL or ADMIN_PASSWORD not set; skipping.")
             return
 
-        user = User.objects.filter(email__iexact=email).first()
-        created = False
-        if user is None:
-            user = User.objects.create_user(
-                username=email,
-                email=email,
-                password=password,
-                first_name=name,
-            )
-            created = True
-        else:
-            user.username = email
-            user.email = email
-            if not user.first_name:
-                user.first_name = name
-            user.set_password(password)
-
-        user.is_staff = True
-        user.is_superuser = True
-        user.is_active = True
-        user.save()
-
-        UserProfile.objects.get_or_create(user=user)
         verb = "created" if created else "updated"
         self.stdout.write(self.style.SUCCESS(f"ensure_admin: {verb} staff superuser {user.email} (id={user.id})"))
-

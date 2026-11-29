@@ -274,7 +274,9 @@ body {
 .theme-light .bg-\[\#05050A\] { background-color: #f5f6fa; }
 .theme-light .bg-\[\#090a0f\] { background-color: #e9edf4; }
 .theme-light .bg-\[\#0A0B10\] { background-color: #eef2f7; }
+.theme-light .bg-\[\#0B0C10\] { background-color: #f8fafc; }
 .theme-light .bg-\[\#0d0e12\] { background-color: #ffffff; }
+.theme-light .bg-\[\#0f1118\] { background-color: #ffffff; }
 .theme-light .bg-\[\#0F111A\] { background-color: #ffffff; }
 .theme-light .bg-\[\#13151c\] { background-color: #f4f6fa; }
 .theme-light .bg-\[\#1f222c\] { background-color: #dbe3ee; }
@@ -326,8 +328,10 @@ body {
 .theme-light .text-purple-300 { color: #7c3aed; }
 .theme-light .text-\[\#a855f7\] { color: #7c3aed; }
 .theme-light .text-emerald-400 { color: #059669; }
+.theme-light .text-emerald-300 { color: #047857; }
 .theme-light .text-rose-400 { color: #e11d48; }
 .theme-light .text-red-400 { color: #dc2626; }
+.theme-light .text-red-300 { color: #b91c1c; }
 
 /* Keep white text on solid & gradient action buttons in light mode */
 .theme-light .bg-purple-600 .text-white,

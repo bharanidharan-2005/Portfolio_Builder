@@ -165,5 +165,9 @@ test("Admin Console route and real Admin API integrations are wired with staff g
   assert.ok(trackerSrc.includes("activity/heartbeat/"), "activityTracker must post duration heartbeats");
   const landingSrc = fs.readFileSync(path.join(FRONTEND_ROOT, "src/components/LandingPage.jsx"), "utf8");
   assert.ok(landingSrc.includes('data.user?.is_staff ? "/admin" : "/dashboard"'), "Staff users must land on /admin after login");
+  assert.ok(landingSrc.includes("authInputClass"), "LandingPage auth modal inputs must adapt to light and dark themes");
+  const indexCss = fs.readFileSync(path.join(FRONTEND_ROOT, "src/index.css"), "utf8");
+  assert.ok(indexCss.includes(".theme-light .bg-\\[\\#0f1118\\]"), "Light mode must remap auth modal card background");
+  assert.ok(indexCss.includes(".theme-light .bg-\\[\\#0B0C10\\]"), "Light mode must remap auth modal input background");
 });
 
