@@ -87,7 +87,7 @@ export default function DashboardPage() {
     } catch (err) {
       setError(
         err.response?.data?.error ||
-          "Could not load your portfolios. Please check your connection and try again."
+        "Could not load your portfolios. Please check your connection and try again."
       );
     } finally {
       setLoading(false);
@@ -108,7 +108,7 @@ export default function DashboardPage() {
         if (cancelled) return;
         setError(
           err.response?.data?.error ||
-            "Could not load your portfolios. Please check your connection and try again."
+          "Could not load your portfolios. Please check your connection and try again."
         );
       })
       .finally(() => {
@@ -297,24 +297,24 @@ export default function DashboardPage() {
       (primaryPortfolio && (primaryPortfolio.completeness ?? 0) < 80));
 
   return (
-    <div className="min-h-screen bg-[var(--color-canvas-bg)] text-[var(--text-primary)]">
+    <div className="min-h-screen overflow-x-hidden bg-[var(--color-canvas-bg)] text-[var(--text-primary)]">
       {/* Top Workspace Bar */}
       <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--surface-panel)]/95 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <img
               src="/logo.png"
               alt="AuraBuild Logo"
               className="w-8 h-8 sm:w-9 sm:h-9 object-contain shrink-0"
             />
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="font-bold text-sm sm:text-base tracking-tight truncate">
                   AuraBuild
                 </span>
-                <Badge tone="accent" className="hidden sm:inline-flex">Dashboard</Badge>
+                <Badge tone="accent" className="hidden md:inline-flex shrink-0">Dashboard</Badge>
                 {userData?.plan && (
-                  <Badge tone={userData.plan === "pro" ? "success" : "neutral"} className="hidden md:inline-flex uppercase">
+                  <Badge tone={userData.plan === "pro" ? "success" : "neutral"} className="hidden md:inline-flex shrink-0 uppercase">
                     {userData.plan}
                   </Badge>
                 )}
@@ -325,7 +325,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <Button
               variant="ghost"
               size="sm"
@@ -560,11 +560,10 @@ export default function DashboardPage() {
                         key={tab}
                         type="button"
                         onClick={() => setStatusFilter(tab)}
-                        className={`px-2.5 py-1 rounded-md capitalize transition-colors cursor-pointer ${
-                          statusFilter === tab
-                            ? "bg-indigo-600 text-white"
-                            : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                        }`}
+                        className={`px-2.5 py-1 rounded-md capitalize transition-colors cursor-pointer ${statusFilter === tab
+                          ? "bg-indigo-600 text-white"
+                          : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                          }`}
                       >
                         {tab}
                       </button>
@@ -862,11 +861,10 @@ export default function DashboardPage() {
                     key={track.id}
                     type="button"
                     onClick={() => handleTrackSelect(track.id)}
-                    className={`text-left p-3 rounded-xl border transition-all cursor-pointer ${
-                      active
-                        ? "border-indigo-500 bg-indigo-500/10"
-                        : "border-[var(--border-subtle)] hover:border-indigo-500/40"
-                    }`}
+                    className={`text-left p-3 rounded-xl border transition-all cursor-pointer ${active
+                      ? "border-indigo-500 bg-indigo-500/10"
+                      : "border-[var(--border-subtle)] hover:border-indigo-500/40"
+                      }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-semibold text-xs">{track.label}</span>
@@ -893,11 +891,10 @@ export default function DashboardPage() {
                     key={layout.id}
                     type="button"
                     onClick={() => setSelectedLayout(layout.id)}
-                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
-                      active
-                        ? "border-indigo-500 bg-indigo-500/10"
-                        : "border-[var(--border-subtle)] hover:border-indigo-500/40"
-                    }`}
+                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${active
+                      ? "border-indigo-500 bg-indigo-500/10"
+                      : "border-[var(--border-subtle)] hover:border-indigo-500/40"
+                      }`}
                   >
                     <p className="text-xs font-semibold truncate">{layout.name}</p>
                     <p className="text-[10px] text-[var(--text-muted)] mt-0.5">
@@ -952,11 +949,10 @@ export default function DashboardPage() {
                   key={emoji}
                   type="button"
                   onClick={() => setProfileAvatar(emoji)}
-                  className={`w-10 h-10 rounded-xl border text-lg flex items-center justify-center cursor-pointer transition-all ${
-                    profileAvatar === emoji
-                      ? "border-indigo-500 bg-indigo-500/15 scale-105"
-                      : "border-[var(--border-subtle)] hover:border-indigo-500/40"
-                  }`}
+                  className={`w-10 h-10 rounded-xl border text-lg flex items-center justify-center cursor-pointer transition-all ${profileAvatar === emoji
+                    ? "border-indigo-500 bg-indigo-500/15 scale-105"
+                    : "border-[var(--border-subtle)] hover:border-indigo-500/40"
+                    }`}
                 >
                   {emoji}
                 </button>

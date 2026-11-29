@@ -224,6 +224,7 @@ export default function PreviewModal({
                                     globalBgImage={globalBg}
                                     globalFont={globalFont}
                                     isPreview={true}
+                                    canvasViewport={previewViewport}
                                 />
                             </div>
                         )}

@@ -540,3 +540,65 @@ body {
   scrollbar-width: thin;
   scrollbar-color: rgba(148, 163, 184, 0.25) transparent;
 }
+
+/* ==================================================================
+   SIMULATED DEVICE VIEWPORTS (MOBILE 390px / TABLET 768px)
+   Ensures Desktop Tailwind media queries adapt inside narrow canvas frames
+   ================================================================== */
+.aurabuild-canvas[data-viewport="mobile"] [class*="grid-cols-"] {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+.aurabuild-canvas[data-viewport="mobile"] .lg\:flex-row,
+.aurabuild-canvas[data-viewport="mobile"] .md\:flex-row {
+  flex-direction: column-reverse !important;
+  align-items: stretch !important;
+}
+
+.aurabuild-canvas[data-viewport="mobile"] .lg\:items-start,
+.aurabuild-canvas[data-viewport="mobile"] .lg\:text-left {
+  align-items: center !important;
+  text-align: center !important;
+}
+
+.aurabuild-canvas[data-viewport="mobile"] .lg\:justify-start {
+  justify-content: center !important;
+}
+
+.aurabuild-canvas[data-viewport="mobile"] h1 {
+  font-size: 1.75rem !important;
+  line-height: 1.15 !important;
+}
+
+.aurabuild-canvas[data-viewport="mobile"] h2 {
+  font-size: 1.35rem !important;
+  line-height: 1.2 !important;
+}
+
+.aurabuild-canvas[data-viewport="mobile"] .md\:px-12,
+.aurabuild-canvas[data-viewport="mobile"] .sm\:px-8 {
+  padding-left: 0.875rem !important;
+  padding-right: 0.875rem !important;
+}
+
+.aurabuild-canvas[data-viewport="mobile"] .md\:py-16,
+.aurabuild-canvas[data-viewport="mobile"] .sm\:py-12 {
+  padding-top: 1.75rem !important;
+  padding-bottom: 1.75rem !important;
+}
+
+.aurabuild-canvas[data-viewport="mobile"] .md\:p-10,
+.aurabuild-canvas[data-viewport="mobile"] .md\:p-8,
+.aurabuild-canvas[data-viewport="mobile"] .sm\:p-8 {
+  padding: 1rem !important;
+}
+
+.aurabuild-canvas[data-viewport="tablet"] .lg\:grid-cols-3,
+.aurabuild-canvas[data-viewport="tablet"] .lg\:grid-cols-4,
+.aurabuild-canvas[data-viewport="tablet"] .xl\:grid-cols-3 {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+.aurabuild-canvas[data-viewport="tablet"] .lg\:flex-row {
+  flex-direction: column-reverse !important;
+}

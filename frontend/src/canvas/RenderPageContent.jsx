@@ -64,12 +64,31 @@ const staggerItem = {
 };
 
 export default function RenderPageContent({ section, portfolioTheme, sections, onInlineEdit, isPreview = false, aiSuggestionPreview = null }) {
-    const [openMenu] = useState(null);
+    const [openMenu, setOpenMenu] = useState(null);
     const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
     const [cName, setCName] = useState("");
     const [cEmail, setCEmail] = useState("");
     const [cMessage, setCMessage] = useState("");
     const [cSending, setCSending] = useState(false);
+    const heroMenusRef = useRef(null);
+
+    useEffect(() => {
+        if (!openMenu) return;
+        const onDocClick = (e) => {
+            if (heroMenusRef.current && !heroMenusRef.current.contains(e.target)) {
+                setOpenMenu(null);
+            }
+        };
+        const onKey = (e) => {
+            if (e.key === "Escape") setOpenMenu(null);
+        };
+        document.addEventListener("mousedown", onDocClick);
+        window.addEventListener("keydown", onKey);
+        return () => {
+            document.removeEventListener("mousedown", onDocClick);
+            window.removeEventListener("keydown", onKey);
+        };
+    }, [openMenu]);
 
     const workspace = useContext(WorkspaceContext);
     const customFontSz = workspace?.customFontSize || "base";
@@ -241,7 +260,7 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
         <PortfolioRenderContext.Provider value={{ isPreview, locked: editorMeta.locked }}>
         <div
             style={sectionBgImageStyle}
-            className={`w-full relative ${fontSzClass} ${sectionStyleClasses} ${responsiveVisibilityClass} ${headingWeightOverride} ${isPreview ? '' : 'group/section'} ${openMenu ? 'z-50' : 'z-10'}`}
+            className={`w-full relative ${fontSzClass} ${sectionStyleClasses} ${responsiveVisibilityClass} ${headingWeightOverride} ${isPreview ? '' : 'group/section'} hover:z-[90] focus-within:z-[90] ${openMenu ? 'z-[90]' : 'z-10'}`}
         >
             {/* AI Suggestion Overlay */}
             {hasAiSuggestion && !isPreview && (
@@ -269,7 +288,7 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                 return (
                 <motion.div 
                     {...fadeUpConfig}
-                    className={`py-8 sm:py-12 md:py-16 px-4 sm:px-8 md:px-12 relative rounded-3xl bg-transparent overflow-hidden`}
+                    className={`py-8 sm:py-12 md:py-16 px-4 sm:px-8 md:px-12 relative rounded-3xl bg-transparent overflow-visible`}
                 >
                     <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-3xl">
                         <HeroParticles isDark={!isLightCanvas} />
@@ -384,19 +403,23 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                                 
                                 {/* Sleek Side-by-Side Dropdowns */}
                                 {(heroLiveOptions.length > 0 || heroDesignOptions.length > 0) && (
-                                    <div className={`flex flex-wrap items-center gap-3 w-full mt-2 ${shouldCenterHero ? 'justify-center' : 'justify-center lg:justify-start'}`}>
+                                    <div ref={heroMenusRef} className={`relative z-[100] flex flex-wrap items-center gap-3 w-full mt-2 ${shouldCenterHero ? 'justify-center' : 'justify-center lg:justify-start'}`}>
                                         
                                         {/* See Live Dropdown */}
                                         {heroLiveOptions.length > 0 && (
-                                            <div className="group relative z-50">
+                                            <div className="group relative z-[110]">
                                                 <button 
+                                                    type="button"
                                                     onClick={(e) => {
-                                                        if(heroLiveOptions.length === 1) {
-                                                            e.stopPropagation(); 
+                                                        e.stopPropagation();
+                                                        if (heroLiveOptions.length === 1) {
                                                             openExternal(heroLiveOptions[0].url);
+                                                        } else {
+                                                            setOpenMenu(prev => prev === 'live' ? null : 'live');
                                                         }
                                                     }}
-                                                    className={`px-5 py-2.5 rounded-xl text-sm font-bold transition-all border shadow-lg flex items-center gap-2 backdrop-blur-md ${
+                                                    aria-expanded={heroLiveOptions.length > 1 ? openMenu === 'live' : undefined}
+                                                    className={`px-5 py-2.5 rounded-xl text-sm font-bold transition-all border shadow-lg flex items-center gap-2 backdrop-blur-md cursor-pointer ${
                                                         isLightCanvas
                                                             ? 'border-slate-200 bg-slate-900/5 hover:bg-slate-900/10 text-slate-900'
                                                             : 'border-white/5 bg-white/5 hover:bg-white/10 text-white'
@@ -405,23 +428,32 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                                                     See Live {heroLiveOptions.length > 1 ? '▾' : '↗'}
                                                 </button>
                                                 {heroLiveOptions.length > 1 && (
-                                                    <div className={`absolute top-full left-0 mt-2 w-48 rounded-xl border backdrop-blur-2xl shadow-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 flex flex-col p-2 max-h-60 overflow-y-auto custom-scrollbar ${
+                                                    <div className={`absolute top-full left-1/2 -translate-x-1/2 lg:left-0 lg:translate-x-0 mt-2 w-52 rounded-xl border backdrop-blur-2xl shadow-2xl transition-all duration-200 flex flex-col p-2 max-h-64 overflow-y-auto custom-scrollbar z-[120] ${
+                                                        openMenu === 'live'
+                                                            ? 'opacity-100 visible translate-y-0'
+                                                            : 'opacity-0 invisible translate-y-1 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:visible'
+                                                    } ${
                                                         isLightCanvas
                                                             ? 'border-slate-200 bg-white/95'
-                                                            : 'border-white/10 bg-[#0a0a0f]/95'
+                                                            : 'border-white/15 bg-[#0a0a0f]/95'
                                                     }`}>
                                                         {heroLiveOptions.map((link, i) => (
                                                             <button
                                                                 key={`social-${i}`}
-                                                                onClick={(e) => { e.stopPropagation(); openExternal(link.url); }}
-                                                                className={`text-left px-4 py-2.5 rounded-lg text-xs font-semibold transition-all truncate flex items-center justify-between ${
+                                                                type="button"
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    setOpenMenu(null);
+                                                                    openExternal(link.url);
+                                                                }}
+                                                                className={`text-left px-4 py-2.5 rounded-lg text-xs font-semibold transition-all truncate flex items-center justify-between cursor-pointer ${
                                                                     isLightCanvas
                                                                         ? 'text-slate-700 hover:text-slate-900 hover:bg-slate-100'
-                                                                        : 'text-slate-300 hover:text-white hover:bg-white/10'
+                                                                        : 'text-slate-200 hover:text-white hover:bg-white/10'
                                                                 }`}
                                                             >
                                                                 <span>{link.label}</span>
-                                                                <span className="opacity-50 text-[10px]">↗</span>
+                                                                <span className="opacity-60 text-[10px]">↗</span>
                                                             </button>
                                                         ))}
                                                     </div>
@@ -431,31 +463,48 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                                         
                                         {/* Projects Dropdown */}
                                         {heroDesignOptions.length > 0 && (
-                                            <div className="group relative z-50">
-                                                <button className={`px-5 py-2.5 rounded-xl text-sm font-bold transition-all border shadow-lg flex items-center gap-2 backdrop-blur-md ${
-                                                    isLightCanvas
-                                                        ? 'border-slate-200 bg-slate-900/5 hover:bg-slate-900/10 text-slate-900'
-                                                        : 'border-white/5 bg-white/5 hover:bg-white/10 text-white'
-                                                }`}>
+                                            <div className="group relative z-[105]">
+                                                <button
+                                                    type="button"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        setOpenMenu(prev => prev === 'projects' ? null : 'projects');
+                                                    }}
+                                                    aria-expanded={openMenu === 'projects'}
+                                                    className={`px-5 py-2.5 rounded-xl text-sm font-bold transition-all border shadow-lg flex items-center gap-2 backdrop-blur-md cursor-pointer ${
+                                                        isLightCanvas
+                                                            ? 'border-slate-200 bg-slate-900/5 hover:bg-slate-900/10 text-slate-900'
+                                                            : 'border-white/5 bg-white/5 hover:bg-white/10 text-white'
+                                                    }`}
+                                                >
                                                     Projects ▾
                                                 </button>
-                                                <div className={`absolute top-full left-0 mt-2 w-56 rounded-xl border backdrop-blur-2xl shadow-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 flex flex-col p-2 max-h-60 overflow-y-auto custom-scrollbar ${
+                                                <div className={`absolute top-full left-1/2 -translate-x-1/2 lg:left-0 lg:translate-x-0 mt-2 w-56 rounded-xl border backdrop-blur-2xl shadow-2xl transition-all duration-200 flex flex-col p-2 max-h-64 overflow-y-auto custom-scrollbar z-[120] ${
+                                                    openMenu === 'projects'
+                                                        ? 'opacity-100 visible translate-y-0'
+                                                        : 'opacity-0 invisible translate-y-1 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-focus-within:opacity-100 group-focus-within:visible'
+                                                } ${
                                                     isLightCanvas
                                                         ? 'border-slate-200 bg-white/95'
-                                                        : 'border-white/10 bg-[#0a0a0f]/95'
+                                                        : 'border-white/15 bg-[#0a0a0f]/95'
                                                 }`}>
                                                     {heroDesignOptions.map((link, i) => (
                                                         <button
                                                             key={`proj-${i}`}
-                                                            onClick={(e) => { e.stopPropagation(); openExternal(link.url); }}
-                                                            className={`text-left px-4 py-2.5 rounded-lg text-xs font-semibold transition-all truncate flex items-center justify-between ${
+                                                            type="button"
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                setOpenMenu(null);
+                                                                openExternal(link.url);
+                                                            }}
+                                                            className={`text-left px-4 py-2.5 rounded-lg text-xs font-semibold transition-all truncate flex items-center justify-between cursor-pointer ${
                                                                 isLightCanvas
                                                                     ? 'text-slate-700 hover:text-slate-900 hover:bg-slate-100'
-                                                                    : 'text-slate-300 hover:text-white hover:bg-white/10'
+                                                                    : 'text-slate-200 hover:text-white hover:bg-white/10'
                                                             }`}
                                                         >
                                                             <span>{link.label}</span>
-                                                            <span className="opacity-50 text-[10px]">↗</span>
+                                                            <span className="opacity-60 text-[10px]">↗</span>
                                                         </button>
                                                     ))}
                                                 </div>

@@ -395,13 +395,16 @@ function CanvasContainer({
         ? 'bg-slate-950 text-slate-50'
         : `${currentTheme.bodyBg || 'bg-[#080D1C]'} ${currentTheme.textPrimary || 'text-slate-50'}`;
 
-    const viewportFrameClass = isPreview
+    const viewportFrameClass = isPreview && canvasViewport === 'desktop'
         ? 'w-full min-h-screen overflow-visible'
         : canvasViewport === 'mobile'
             ? 'w-[390px] max-w-full rounded-[2.25rem] ring-8 ring-slate-800/80 shadow-2xl border'
             : canvasViewport === 'tablet'
                 ? 'w-[768px] max-w-full rounded-[2rem] ring-4 ring-slate-700/60 shadow-2xl border'
                 : `w-full max-w-[1360px] shadow-2xl rounded-[1.75rem] border`;
+
+    const isCompactFrame = canvasViewport !== 'desktop';
+    const isMobileFrame = canvasViewport === 'mobile';
 
     const visiblePreviewSections = useMemo(
         () => (isPreview ? displaySections.filter(s => !getSectionEditorMeta(s).hidden) : displaySections),
@@ -418,6 +421,7 @@ function CanvasContainer({
 
             {/* Main Outer Container: isolated via .aurabuild-canvas so app chrome theme never breaks canvas contrast */}
             <div
+                data-viewport={canvasViewport}
                 className={`aurabuild-canvas ${isLightCanvas ? 'aurabuild-canvas-light' : 'aurabuild-canvas-dark dark'} relative min-w-0 min-h-[700px] transition-all duration-300 ease-out ${viewportFrameClass} ${
                     !isPreview ? (currentTheme.border || 'border-slate-800/80') : ''
                 } ${canvasSurfaceClass} [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]`}
@@ -446,19 +450,19 @@ function CanvasContainer({
 
                 {/* --- FULL WIDTH NAVIGATION NAVBAR (Persistent Sticky on Desktop and Mobile) --- */}
                 <div className={`sticky top-0 z-50 w-full backdrop-blur-2xl ${globalBgImage ? 'bg-slate-950/75 border-white/10' : (currentTheme.cardBg || 'bg-black/40')} border-b ${currentTheme.border || 'border-slate-700/30'} shadow-lg transition-all duration-300 ${!isPreview ? 'rounded-t-[2rem]' : ''}`}>
-                    <div className="w-full px-3 sm:px-6 py-2.5 sm:py-4 flex items-center justify-between gap-2 sm:gap-3">
+                    <div className={`w-full ${isMobileFrame ? 'px-3 py-2.5' : 'px-3 sm:px-6 py-2.5 sm:py-4'} flex items-center justify-between gap-2 sm:gap-3`}>
                         {/* Logo / Initials */}
                         <div className="flex items-center gap-2 sm:gap-3 shrink-0 cursor-pointer" onClick={() => handleNavClick('Home')}>
                             <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center font-black text-sm sm:text-lg shadow-inner ${currentTheme.accentBg || 'bg-blue-600'} text-white`}>
                                 {initials}
                             </div>
-                            <span className={`font-black tracking-widest uppercase hidden sm:block text-sm md:text-base leading-none translate-y-[1px] ${globalBgImage ? 'text-white' : (currentTheme.accentText || 'text-blue-400')}`}> 
+                            <span className={`font-black tracking-widest uppercase ${isMobileFrame ? 'hidden' : 'hidden sm:block'} text-sm md:text-base leading-none translate-y-[1px] ${globalBgImage ? 'text-white' : (currentTheme.accentText || 'text-blue-400')}`}> 
                                 {heroName.split(' ')[0]} 
                             </span> 
                         </div>
 
                         {/* Navigation Links */}
-                        <div className="flex items-center justify-center gap-1 xl:gap-2.5 opacity-90 hidden xl:flex overflow-x-auto custom-scrollbar"> 
+                        <div className={`${isCompactFrame ? 'hidden' : 'hidden xl:flex'} items-center justify-center gap-1 xl:gap-2.5 opacity-90 overflow-x-auto custom-scrollbar`}> 
                             {!isPreview ? (
                                 <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleNavDragEnd}>
                                     <SortableContext items={dynamicNavItems.map(item => item.id)} strategy={horizontalListSortingStrategy}>
@@ -526,7 +530,7 @@ function CanvasContainer({
 
                             {/* Mobile / Compact Menu Toggle Button */}
                             <button 
-                                className={`xl:hidden p-2 transition-colors cursor-pointer rounded-lg min-w-[38px] min-h-[38px] flex items-center justify-center ${
+                                className={`${isCompactFrame ? 'flex' : 'xl:hidden flex'} p-2 transition-colors cursor-pointer rounded-lg min-w-[38px] min-h-[38px] items-center justify-center ${
                                     isLightCanvas
                                         ? 'text-slate-700 hover:text-slate-900 hover:bg-slate-900/10'
                                         : 'text-slate-300 hover:text-white hover:bg-white/10'
@@ -544,11 +548,11 @@ function CanvasContainer({
                     {isMobileMenuOpen && (
                         <>
                             <div 
-                                className="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 xl:hidden"
+                                className={`fixed inset-0 bg-black/60 backdrop-blur-xs z-40 ${isCompactFrame ? '' : 'xl:hidden'}`}
                                 onClick={() => setIsMobileMenuOpen(false)}
                                 aria-hidden="true"
                             />
-                            <div className={`xl:hidden absolute top-full left-0 w-full border-b ${currentTheme.border || 'border-slate-800/80'} ${isLightCanvas ? 'bg-white/95' : (currentTheme.cardBg || 'bg-slate-950/98')} backdrop-blur-3xl shadow-2xl overflow-y-auto max-h-[75vh] animate-in slide-in-from-top-2 duration-300 z-50 custom-scrollbar`}>
+                            <div className={`${isCompactFrame ? '' : 'xl:hidden'} absolute top-full left-0 w-full border-b ${currentTheme.border || 'border-slate-800/80'} ${isLightCanvas ? 'bg-white/95' : (currentTheme.cardBg || 'bg-slate-950/98')} backdrop-blur-3xl shadow-2xl overflow-y-auto max-h-[75vh] animate-in slide-in-from-top-2 duration-300 z-50 custom-scrollbar`}>
                                 <div className="flex flex-col py-3 px-4 sm:px-6 gap-1.5">
                                     {dynamicNavItems.map((navItem) => {
                                         const isActive = activeNavSection.toLowerCase() === navItem.label.toLowerCase();
@@ -578,7 +582,7 @@ function CanvasContainer({
                 </div>
 
                 {/* --- MAIN CONTENT WRAPPER --- */}
-                <div className={`relative z-10 w-full min-w-0 max-w-full p-2 sm:p-5 md:p-8 flex flex-col ${isPreview ? 'max-w-7xl mx-auto' : ''}`}>
+                <div className={`relative z-10 w-full min-w-0 max-w-full ${isMobileFrame ? 'p-2.5' : 'p-2 sm:p-5 md:p-8'} flex flex-col ${isPreview && canvasViewport === 'desktop' ? 'max-w-7xl mx-auto' : ''}`}>
 
                     {isPreview ? (
                         <div key={activePage} className="space-y-12 sm:space-y-16 w-full animate-in slide-in-from-bottom-4 duration-700 ease-out">
@@ -587,7 +591,7 @@ function CanvasContainer({
                                     <div 
                                         key={section.id} 
                                         id={`preview-node-block-${section.id}`} 
-                                        className="w-full overflow-visible scroll-mt-24 relative"
+                                        className="w-full overflow-visible scroll-mt-24 relative hover:z-[75] focus-within:z-[75]"
                                         style={{ zIndex: visiblePreviewSections.length - idx }}
                                     >
                                         <RenderPageContent 
@@ -639,7 +643,7 @@ function CanvasContainer({
                                                                 if (setActiveSectionId) setActiveSectionId(section.id);
                                                             }} 
                                                             style={{ zIndex: isActive ? 60 : (displaySections.length - idx) }}
-                                                            className={`relative group rounded-2xl sm:rounded-3xl border p-2.5 sm:p-4 md:p-6 transition-all duration-200 cursor-pointer w-full overflow-visible scroll-mt-24 ${
+                                                            className={`relative group hover:z-[75] focus-within:z-[75] rounded-2xl sm:rounded-3xl border ${isMobileFrame ? 'p-2.5' : 'p-2.5 sm:p-4 md:p-6'} transition-all duration-200 cursor-pointer w-full overflow-visible scroll-mt-24 ${
                                                                 isActive
                                                                     ? 'border-indigo-500 bg-indigo-500/[0.04] shadow-[0_0_28px_rgba(99,102,241,0.18)] ring-2 ring-indigo-500/30'
                                                                     : globalBgImage

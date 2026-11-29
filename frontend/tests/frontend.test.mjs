@@ -227,6 +227,20 @@ test("Visual Studio editor upgrades preserve single renderer, Escape cancel, und
   for (const tab of ['id: "content"', 'id: "design"', 'id: "layout"', 'id: "responsive"', 'id: "ai"']) {
     assert.ok(rightSidebarSrc.includes(tab), `RightSidebar missing contextual inspector tab: ${tab}`);
   }
+
+  const renderPageSrc = fs.readFileSync(path.join(FRONTEND_ROOT, "src/canvas/RenderPageContent.jsx"), "utf8");
+  assert.ok(renderPageSrc.includes("overflow-visible"), "Hero wrapper must allow See Live / Projects dropdowns to extend cleanly");
+  assert.ok(renderPageSrc.includes("openMenu === 'live'"), "See Live dropdown must support click/tap toggling");
+
+  const canvasSrc = fs.readFileSync(path.join(FRONTEND_ROOT, "src/canvas/CanvasContainer.jsx"), "utf8");
+  assert.ok(canvasSrc.includes("data-viewport={canvasViewport}"), "CanvasContainer must stamp data-viewport for responsive framing");
+  assert.ok(canvasSrc.includes("isCompactFrame"), "CanvasContainer must adapt portfolio navbar in tablet/mobile viewports");
+
+  const indexCss = fs.readFileSync(path.join(FRONTEND_ROOT, "src/index.css"), "utf8");
+  assert.ok(indexCss.includes('.aurabuild-canvas[data-viewport="mobile"]'), "index.css must include simulated mobile viewport stacking rules");
+
+  const dashSrc = fs.readFileSync(path.join(FRONTEND_ROOT, "src/components/dashboard/DashboardPage.jsx"), "utf8");
+  assert.ok(dashSrc.includes("overflow-x-hidden"), "DashboardPage must guard against mobile horizontal overflow");
 });
 
 
