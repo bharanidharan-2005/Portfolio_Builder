@@ -241,6 +241,10 @@ test("Visual Studio editor upgrades preserve single renderer, Escape cancel, und
 
   const dashSrc = fs.readFileSync(path.join(FRONTEND_ROOT, "src/components/dashboard/DashboardPage.jsx"), "utf8");
   assert.ok(dashSrc.includes("overflow-x-hidden"), "DashboardPage must guard against mobile horizontal overflow");
+  assert.ok(!dashSrc.includes('<span className="sm:hidden">New</span>'), "DashboardPage mobile create button should show only + icon");
+
+  const badgeSrc = fs.readFileSync(path.join(FRONTEND_ROOT, "src/components/ui/Badge.jsx"), "utf8");
+  assert.ok(badgeSrc.includes("\\bhidden\\b"), "Badge must not let inline-flex override hidden utility classes");
 });
 
 

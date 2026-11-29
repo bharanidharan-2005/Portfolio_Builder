@@ -25,9 +25,10 @@ export function Badge({
   dot = false,
   className = "",
 }) {
+  const displayClass = /\bhidden\b/.test(className) ? "" : "inline-flex";
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border tracking-tight ${
+      className={`${displayClass} items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border tracking-tight ${
         TONE_CLASSES[tone] || TONE_CLASSES.neutral
       } ${className}`}
     >

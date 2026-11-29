@@ -300,21 +300,26 @@ export default function DashboardPage() {
     <div className="min-h-screen overflow-x-hidden bg-[var(--color-canvas-bg)] text-[var(--text-primary)]">
       {/* Top Workspace Bar */}
       <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--surface-panel)]/95 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4 min-w-0">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+        <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4 min-w-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
             <img
               src="/logo.png"
               alt="AuraBuild Logo"
-              className="w-8 h-8 sm:w-9 sm:h-9 object-contain shrink-0"
+              className="w-7 h-7 sm:w-9 sm:h-9 object-contain shrink-0"
             />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="font-bold text-sm sm:text-base tracking-tight truncate">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                <span className="hidden sm:inline font-bold text-base tracking-tight">
                   AuraBuild
                 </span>
-                <Badge tone="accent" className="hidden md:inline-flex shrink-0">Dashboard</Badge>
+                <Badge tone="accent" className="px-2 py-0.5 text-[10px] sm:text-[11px] shrink-0">
+                  Dashboard
+                </Badge>
                 {userData?.plan && (
-                  <Badge tone={userData.plan === "pro" ? "success" : "neutral"} className="hidden md:inline-flex shrink-0 uppercase">
+                  <Badge
+                    tone={userData.plan === "pro" ? "success" : "neutral"}
+                    className="px-1.5 sm:px-2.5 py-0.5 text-[10px] sm:text-[11px] shrink-0 uppercase"
+                  >
                     {userData.plan}
                   </Badge>
                 )}
@@ -329,7 +334,7 @@ export default function DashboardPage() {
             <Button
               variant="ghost"
               size="sm"
-              className="px-2 sm:px-3"
+              className="w-8 sm:w-auto px-0 sm:px-3 gap-0 sm:gap-1.5"
               onClick={toggleTheme}
               aria-label="Toggle color theme"
               icon={
@@ -349,7 +354,7 @@ export default function DashboardPage() {
               <Button
                 variant="secondary"
                 size="sm"
-                className="px-2 sm:px-3 border-indigo-500/40 text-indigo-400"
+                className="w-8 sm:w-auto px-0 sm:px-3 gap-0 sm:gap-1.5 border-indigo-500/40 text-indigo-400"
                 onClick={() => navigate("/admin")}
                 aria-label="Open Admin Console"
                 icon={<ShieldCheck className="w-3.5 h-3.5" />}
@@ -361,7 +366,7 @@ export default function DashboardPage() {
             <Button
               variant="secondary"
               size="sm"
-              className="px-2 sm:px-3"
+              className="w-8 sm:w-auto px-0 sm:px-3 gap-0 sm:gap-1.5"
               onClick={() => {
                 setProfileName(userData?.name || "");
                 setProfileAvatar(userData?.avatar || "👨‍💻");
@@ -376,21 +381,21 @@ export default function DashboardPage() {
             <Button
               variant="primary"
               size="sm"
-              className="px-2.5 sm:px-3"
+              className="w-8 sm:w-auto px-0 sm:px-3 gap-0 sm:gap-1.5"
               onClick={() => {
                 setOpenResumeAfterCreate(false);
                 setCreateOpen(true);
               }}
+              aria-label="New Portfolio"
               icon={<Plus className="w-4 h-4" />}
             >
-              <span className="sm:hidden">New</span>
               <span className="hidden sm:inline">New Portfolio</span>
             </Button>
 
             <Button
               variant="ghost"
               size="sm"
-              className="px-2 sm:px-3"
+              className="w-8 sm:w-auto px-0 sm:px-3 gap-0"
               onClick={logout}
               aria-label="Log out"
               icon={<LogOut className="w-4 h-4" />}
