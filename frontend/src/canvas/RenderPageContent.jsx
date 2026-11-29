@@ -10,12 +10,20 @@ import { HeroParticles } from "./HeroParticles";
 import { GitHubCalendar } from 'react-github-calendar';
 import { WorkspaceContext } from "../context/WorkspaceContext";
 import { getSkillIconUrl, getFallbackLucideIcon } from "../utils/skillIcons";
+import {
+    buildButtonShapeClass,
+    buildGridColumnsClass,
+    buildHeadingWeightClass,
+    buildResponsiveVisibilityClasses,
+    buildSectionStyleClasses,
+    getSectionEditorMeta,
+} from "../utils/editorConfig";
 import { X, Sparkles } from "lucide-react";
 
-const PortfolioRenderContext = createContext(false);
+const PortfolioRenderContext = createContext({ isPreview: false, locked: false });
 
 function TextElement({ value, placeholder, onCommit, multiline = false, as = 'span', className = '' }) {
-    const isPreview = useContext(PortfolioRenderContext);
+    const { isPreview, locked } = useContext(PortfolioRenderContext);
     if (isPreview) {
         if (!value) return null;
         const Tag = as;
@@ -27,7 +35,7 @@ function TextElement({ value, placeholder, onCommit, multiline = false, as = 'sp
     }
     return (
         <div className={`inline-block w-full max-w-full min-w-0 break-words ${multiline ? "whitespace-normal" : ""} ${className}`}>
-            <EditableText as={as} value={value} placeholder={placeholder} onCommit={onCommit} multiline={multiline} />
+            <EditableText as={as} value={value} placeholder={placeholder} onCommit={onCommit} multiline={multiline} disabled={locked} />
         </div>
     );
 }
@@ -66,6 +74,8 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
     const workspace = useContext(WorkspaceContext);
     const customFontSz = workspace?.customFontSize || "base";
     const customAccent = workspace?.customAccentColor || null;
+    const globalButtonStyle = workspace?.buttonStyle || "rounded";
+    const globalSectionSpacing = workspace?.sectionSpacing || "normal";
 
     const sectionId = section?.id;
     const rawSideImage = section?.content_data?.customSideImage;
@@ -88,11 +98,30 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
     const currentType = (section.section_type || "").toLowerCase().trim();
     const data = section.content_data || {};
     const customSideImage = data.customSideImage || null;
+    const editorMeta = getSectionEditorMeta(section);
+
+    // Strictly hide hidden sections on live preview / published portfolio
+    if (isPreview && editorMeta.hidden) {
+        return null;
+    }
+
+    const sectionAccent = editorMeta.design?.accentOverride || customAccent;
+    const sectionStyleClasses = buildSectionStyleClasses(editorMeta, globalSectionSpacing);
+    const responsiveVisibilityClass = buildResponsiveVisibilityClasses(editorMeta.responsive, isPreview);
+    const headingWeightOverride = buildHeadingWeightClass(editorMeta.design?.headingWeight);
+    const btnShapeClass = buildButtonShapeClass(globalButtonStyle);
+    const sectionBgImageStyle = data.backgroundImage
+        ? {
+            backgroundImage: `linear-gradient(rgba(8,13,28,0.68), rgba(8,13,28,0.68)), url(${data.backgroundImage})`,
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+        }
+        : undefined;
 
     // --- Dynamic Theme Integration ---
     const themeDef = PORTFOLIO_THEMES[portfolioTheme] || PORTFOLIO_THEMES.modern_glass || {};
     const hasGlobalBg = Boolean(workspace?.globalBg);
-    const isLightCanvas = Boolean(themeDef.isLight) && !hasGlobalBg;
+    const isLightCanvas = Boolean(themeDef.isLight) && !hasGlobalBg && !data.backgroundImage;
 
     // Apply Font Size Modifier
     const fontSizeMap = {
@@ -103,15 +132,15 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
     };
     const fontSzClass = fontSizeMap[customFontSz] || "text-base";
 
-    const useScrimDarkFallback = Boolean(themeDef.isLight) && hasGlobalBg;
+    const useScrimDarkFallback = Boolean(themeDef.isLight) && (hasGlobalBg || Boolean(data.backgroundImage));
     const borderClass = useScrimDarkFallback ? "border-white/15" : (themeDef.border || "border-white/5");
     const innerBorderClass = borderClass.split(' ').find(c => c.startsWith('border-')) || "border-white/5";
 
     // Subdued premium aesthetic defaults (inline style fallback prevents Tailwind JIT missing dynamic hex colors)
     const accentText = useScrimDarkFallback ? "text-blue-400" : (themeDef.accentText || "text-blue-400");
     const accentBg = useScrimDarkFallback ? "bg-blue-600" : (themeDef.accentBg || "bg-blue-600");
-    const accentTextStyle = customAccent ? { color: customAccent } : undefined;
-    const accentBgStyle = customAccent ? { backgroundColor: customAccent } : undefined;
+    const accentTextStyle = sectionAccent ? { color: sectionAccent } : undefined;
+    const accentBgStyle = sectionAccent ? { backgroundColor: sectionAccent } : undefined;
     const textPrimary = useScrimDarkFallback ? "text-slate-50" : (themeDef.textPrimary || "text-slate-50");
     const textSecondary = useScrimDarkFallback ? "text-slate-300" : (themeDef.textSecondary || "text-slate-400");
     const placeholderClass = useScrimDarkFallback ? "placeholder-slate-400" : (themeDef.placeholderClass || (isLightCanvas ? "placeholder-slate-400" : "placeholder-slate-500"));
@@ -209,8 +238,11 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
     const hasAiSuggestion = aiSuggestionPreview && String(aiSuggestionPreview.targetSectionId) === String(section.id);
 
     return (
-        <PortfolioRenderContext.Provider value={isPreview}>
-        <div className={`w-full relative ${fontSzClass} ${isPreview ? '' : 'group/section'} ${openMenu ? 'z-50' : 'z-10'}`}>
+        <PortfolioRenderContext.Provider value={{ isPreview, locked: editorMeta.locked }}>
+        <div
+            style={sectionBgImageStyle}
+            className={`w-full relative ${fontSzClass} ${sectionStyleClasses} ${responsiveVisibilityClass} ${headingWeightOverride} ${isPreview ? '' : 'group/section'} ${openMenu ? 'z-50' : 'z-10'}`}
+        >
             {/* AI Suggestion Overlay */}
             {hasAiSuggestion && !isPreview && (
                 <div className="absolute inset-0 z-[100] pointer-events-none p-4 animate-in fade-in zoom-in-95 duration-500">
@@ -320,9 +352,9 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                                             if (projectsSection) projectsSection.scrollIntoView({ behavior: 'smooth' });
                                         }}
                                         style={accentBgStyle}
-                                        className={`w-full sm:w-auto px-6 sm:px-8 py-3.5 sm:py-4 rounded-xl text-sm md:text-base font-bold transition-all shadow-[0_0_20px_rgba(59,130,246,0.15)] hover:shadow-[0_0_30px_rgba(59,130,246,0.3)] hover:-translate-y-1 ${accentBg} text-white flex items-center justify-center gap-2`}
+                                        className={`w-full sm:w-auto px-6 sm:px-8 py-3.5 sm:py-4 rounded-xl ${btnShapeClass} text-sm md:text-base font-bold transition-all shadow-[0_0_20px_rgba(59,130,246,0.15)] hover:shadow-[0_0_30px_rgba(59,130,246,0.3)] hover:-translate-y-1 ${accentBg} text-white flex items-center justify-center gap-2`}
                                     >
-                                        View My Work &rarr;
+                                        {data.primaryCtaLabel || "View My Work"} &rarr;
                                     </motion.button>
                                     
                                     {isPreview && (
@@ -910,7 +942,7 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                         <span className={`h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block`}></span>
                     </motion.div>
                     
-                    <div className="flex flex-col gap-6 sm:gap-10 w-full max-w-5xl mx-auto px-2">
+                    <div className={`grid ${buildGridColumnsClass(editorMeta.layout?.columns === 2 ? 1 : editorMeta.layout?.columns, editorMeta.responsive?.mobileColumns, "grid-cols-1")} gap-6 sm:gap-10 w-full max-w-5xl mx-auto px-2`}>
                         {(data.projects || []).length === 0 && isPreview && (
                             <div className={`p-8 sm:p-12 flex flex-col items-center justify-center text-center rounded-2xl sm:rounded-3xl border ${borderClass} ${cardBg} w-full shadow-sm`}>
                                 <div className="w-14 h-14 sm:w-16 sm:h-16 mb-4 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-500/50">
@@ -1463,7 +1495,7 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                             </h2>
                             <span className={`h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block`}></span>
                         </motion.div>
-                        <motion.div variants={staggerContainer} initial="hidden" whileInView="show" viewport={{ once: false, amount: 0.1 }} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                        <motion.div variants={staggerContainer} initial="hidden" whileInView="show" viewport={{ once: false, amount: 0.1 }} className={`grid ${buildGridColumnsClass(editorMeta.layout?.columns, editorMeta.responsive?.mobileColumns, "grid-cols-1 md:grid-cols-2 lg:grid-cols-3")} gap-4 sm:gap-6`}>
                             {(data.items || []).length === 0 && isPreview && (
                                 <div className={`col-span-full p-8 sm:p-12 flex flex-col items-center justify-center text-center rounded-2xl sm:rounded-3xl border ${borderClass} ${cardBg} w-full shadow-sm`}>
                                     <div className="w-14 h-14 sm:w-16 sm:h-16 mb-4 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-500/50">
@@ -1529,7 +1561,7 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                             </h2>
                             <span className={`h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block`}></span>
                         </motion.div>
-                        <motion.div variants={staggerContainer} initial="hidden" whileInView="show" viewport={{ once: false, amount: 0.1 }} className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-8">
+                        <motion.div variants={staggerContainer} initial="hidden" whileInView="show" viewport={{ once: false, amount: 0.1 }} className={`grid ${buildGridColumnsClass(editorMeta.layout?.columns, editorMeta.responsive?.mobileColumns, "grid-cols-1 md:grid-cols-2")} gap-4 sm:gap-8`}>
                             {(data.items || []).length === 0 && isPreview && (
                                 <div className={`col-span-full p-8 sm:p-12 flex flex-col items-center justify-center text-center rounded-2xl sm:rounded-3xl border ${borderClass} ${cardBg} w-full shadow-sm`}>
                                     <div className="w-14 h-14 sm:w-16 sm:h-16 mb-4 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-500/50">
@@ -1688,7 +1720,7 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                             </h2>
                             <span className={`h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block`}></span>
                         </motion.div>
-                        <motion.div variants={staggerContainer} initial="hidden" whileInView="show" viewport={{ once: false, amount: 0.1 }} className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-6">
+                        <motion.div variants={staggerContainer} initial="hidden" whileInView="show" viewport={{ once: false, amount: 0.1 }} className={`grid ${buildGridColumnsClass(editorMeta.layout?.columns === 3 ? 3 : 2, editorMeta.responsive?.mobileColumns, "grid-cols-2 md:grid-cols-4")} gap-3 sm:gap-6`}>
                             {(data.items || []).length === 0 && isPreview && (
                                 <div className={`col-span-full p-8 sm:p-12 flex flex-col items-center justify-center text-center rounded-2xl sm:rounded-3xl border ${borderClass} ${cardBg} w-full shadow-sm`}>
                                     <div className="w-14 h-14 sm:w-16 sm:h-16 mb-4 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-500/50">
@@ -1751,7 +1783,7 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                             </h2>
                             <span className={`h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block`}></span>
                         </motion.div>
-                        <motion.div variants={staggerContainer} initial="hidden" whileInView="show" viewport={{ once: false, amount: 0.1 }} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                        <motion.div variants={staggerContainer} initial="hidden" whileInView="show" viewport={{ once: false, amount: 0.1 }} className={`grid ${buildGridColumnsClass(editorMeta.layout?.columns, editorMeta.responsive?.mobileColumns, "grid-cols-1 md:grid-cols-2 lg:grid-cols-3")} gap-4 sm:gap-6`}>
                             {(data.articles || []).length === 0 && isPreview && (
                                 <div className={`col-span-full p-8 sm:p-12 flex flex-col items-center justify-center text-center rounded-2xl sm:rounded-3xl border ${borderClass} ${cardBg} w-full shadow-sm`}>
                                     <div className="w-14 h-14 sm:w-16 sm:h-16 mb-4 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-500/50">

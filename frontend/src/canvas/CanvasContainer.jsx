@@ -2,12 +2,20 @@ import { memo, useState, useEffect, useMemo } from 'react';
 import { DndContext, PointerSensor, closestCenter, useSensor, useSensors } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy, horizontalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Sparkles, Menu, X, FileUp, Plus, GripVertical, Copy, Trash2 } from 'lucide-react';
+import {
+    Sparkles, Menu, X, FileUp, Plus, GripVertical, Copy, Trash2,
+    Eye, EyeOff, Lock, Unlock, ChevronUp, ChevronDown
+} from 'lucide-react';
 import RenderPageContent from './RenderPageContent';
 import { PORTFOLIO_THEMES, PORTFOLIO_FONTS } from './themes';
 import { downloadPortfolioPdf } from '../utils/downloadResumePdf';
 import { notify } from '../toast';
 import PortfolioSkeleton from '../components/portfolio/PortfolioSkeleton';
+import {
+    getDeviceHiddenSummary,
+    getSectionDisplayName,
+    getSectionEditorMeta,
+} from '../utils/editorConfig';
 
 
 function SortableSection({ section, children }) {
@@ -130,8 +138,11 @@ function CanvasContainer({
     portfolioTheme,
     globalBgImage,
     onDropSection,
+    onMoveSection,
     onDuplicateSection,
     onDeleteSection,
+    onToggleHidden,
+    onToggleLocked,
     onInlineEdit,
     themeMode,
     isPreview = false,
@@ -139,7 +150,9 @@ function CanvasContainer({
     activeHighlightSection,
     aiSuggestionPreview,
     onAddSection,
-    isLoading = false
+    isLoading = false,
+    canvasViewport = 'desktop',
+    canvasZoom = 1,
 }) {
     const currentTheme = PORTFOLIO_THEMES[portfolioTheme] || {};
     const currentFontObj = PORTFOLIO_FONTS.find(f => f.id === globalFont) || PORTFOLIO_FONTS[0];
@@ -163,35 +176,39 @@ function CanvasContainer({
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [activeNavSection, setActiveNavSection] = useState('Home');
 
-    // Derive dynamic nav items from displaySections
+    // Derive dynamic nav items from displaySections (exclude hidden blocks in preview)
     const dynamicNavItems = useMemo(() => {
         if (!displaySections || displaySections.length === 0) return [];
         const ignoredTypes = ['footer', 'resume', 'banner'];
-        
+        const visiblePool = isPreview
+            ? displaySections.filter(s => !getSectionEditorMeta(s).hidden)
+            : displaySections;
+
         const items = [];
         const seenLabels = new Set();
-        
-        // Put Home first if hero exists
-        const heroSection = displaySections.find(s => (s.section_type || '').toLowerCase().trim() === 'hero');
+
+        const heroSection = visiblePool.find(s => (s.section_type || '').toLowerCase().trim() === 'hero');
         if (heroSection) {
+            const heroLabel = heroSection?.content_data?._editor?.customLabel?.trim() || 'Home';
             seenLabels.add('home');
             items.push({
                 id: `nav-${heroSection.id}`,
                 sectionId: heroSection.id,
-                label: 'Home',
+                label: heroLabel,
                 type: 'hero'
             });
         }
 
-        displaySections.forEach(s => {
+        visiblePool.forEach(s => {
             const rawType = (s.section_type || '').toLowerCase().trim();
             if (rawType && !ignoredTypes.includes(rawType) && rawType !== 'hero') {
-                let label = rawType;
+                let label = s?.content_data?._editor?.customLabel?.trim() || rawType;
                 if (label === 'projects_grid') label = 'projects';
-                
+
                 const formattedLabel = label.charAt(0).toUpperCase() + label.slice(1);
-                if (!seenLabels.has(label)) {
-                    seenLabels.add(label);
+                const key = formattedLabel.toLowerCase();
+                if (!seenLabels.has(key)) {
+                    seenLabels.add(key);
                     items.push({
                         id: `nav-${s.id}`,
                         sectionId: s.id,
@@ -201,9 +218,9 @@ function CanvasContainer({
                 }
             }
         });
-            
+
         return items;
-    }, [displaySections]);
+    }, [displaySections, isPreview]);
 
     // Handle Nav link click with smooth scroll offset and reduced motion check
     const handleNavClick = (navLabel) => {
@@ -378,21 +395,43 @@ function CanvasContainer({
         ? 'bg-slate-950 text-slate-50'
         : `${currentTheme.bodyBg || 'bg-[#080D1C]'} ${currentTheme.textPrimary || 'text-slate-50'}`;
 
+    const viewportFrameClass = isPreview
+        ? 'w-full min-h-screen overflow-visible'
+        : canvasViewport === 'mobile'
+            ? 'w-[390px] max-w-full rounded-[2.25rem] ring-8 ring-slate-800/80 shadow-2xl border'
+            : canvasViewport === 'tablet'
+                ? 'w-[768px] max-w-full rounded-[2rem] ring-4 ring-slate-700/60 shadow-2xl border'
+                : `w-full max-w-[1360px] shadow-2xl rounded-[1.75rem] border`;
+
+    const visiblePreviewSections = useMemo(
+        () => (isPreview ? displaySections.filter(s => !getSectionEditorMeta(s).hidden) : displaySections),
+        [displaySections, isPreview]
+    );
+
     return ( 
-        <div className="w-full min-w-0 max-w-full flex flex-col items-center relative animate-in fade-in duration-500"> 
+        <div
+            className="w-full min-w-0 max-w-full flex flex-col items-center relative animate-in fade-in duration-500"
+            onClick={() => {
+                if (!isPreview && setActiveSectionId) setActiveSectionId(null);
+            }}
+        > 
 
             {/* Main Outer Container: isolated via .aurabuild-canvas so app chrome theme never breaks canvas contrast */}
-            <div className={`aurabuild-canvas ${isLightCanvas ? 'aurabuild-canvas-light' : 'aurabuild-canvas-dark dark'} relative w-full min-w-0 max-w-full min-h-[700px] transition-all duration-500 ease-out ${
-                !isPreview ? `shadow-2xl rounded-[2rem] border ${currentTheme.border || 'border-slate-800/80'}` : 'min-h-screen overflow-visible'
-            } ${canvasSurfaceClass} [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]`} style={{
-                ...currentFontObj.style,
-                ...(globalBgImage ? {
-                    backgroundImage: `url(${globalBgImage})`,
-                    backgroundSize: 'cover',
-                    backgroundPosition: 'center',
-                    backgroundAttachment: 'fixed',
-                } : {})
-            }}>
+            <div
+                className={`aurabuild-canvas ${isLightCanvas ? 'aurabuild-canvas-light' : 'aurabuild-canvas-dark dark'} relative min-w-0 min-h-[700px] transition-all duration-300 ease-out ${viewportFrameClass} ${
+                    !isPreview ? (currentTheme.border || 'border-slate-800/80') : ''
+                } ${canvasSurfaceClass} [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]`}
+                style={{
+                    ...currentFontObj.style,
+                    ...(!isPreview && canvasZoom !== 1 ? { zoom: canvasZoom } : {}),
+                    ...(globalBgImage ? {
+                        backgroundImage: `url(${globalBgImage})`,
+                        backgroundSize: 'cover',
+                        backgroundPosition: 'center',
+                        backgroundAttachment: 'fixed',
+                    } : {})
+                }}
+            >
                 
                 {/* --- PREMIUM GLOBAL BACKGROUND / CONTRAST SCRIM --- */}
                 {globalBgImage ? (
@@ -543,18 +582,18 @@ function CanvasContainer({
 
                     {isPreview ? (
                         <div key={activePage} className="space-y-12 sm:space-y-16 w-full animate-in slide-in-from-bottom-4 duration-700 ease-out">
-                            {displaySections.length > 0 ? (
-                                displaySections.map((section, idx) => (
+                            {visiblePreviewSections.length > 0 ? (
+                                visiblePreviewSections.map((section, idx) => (
                                     <div 
                                         key={section.id} 
                                         id={`preview-node-block-${section.id}`} 
                                         className="w-full overflow-visible scroll-mt-24 relative"
-                                        style={{ zIndex: displaySections.length - idx }}
+                                        style={{ zIndex: visiblePreviewSections.length - idx }}
                                     >
                                         <RenderPageContent 
                                             section={section} 
                                             portfolioTheme={portfolioTheme} 
-                                            sections={displaySections} 
+                                            sections={visiblePreviewSections} 
                                             isPreview={true}
                                         />
                                     </div>
@@ -582,7 +621,10 @@ function CanvasContainer({
                                 <div key={activePage} className="space-y-4 sm:space-y-6 w-full pb-20"> 
                                     {displaySections.length > 0 ? (
                                         displaySections.map((section, idx) => {
-                                            const isActive = section.id === activeSectionId;
+                                            const isActive = String(section.id) === String(activeSectionId);
+                                            const meta = getSectionEditorMeta(section);
+                                            const blockLabel = getSectionDisplayName(section);
+                                            const hiddenDevices = getDeviceHiddenSummary(meta.responsive);
                                             return ( 
                                                 <SortableSection key={section.id} section={section}> 
                                                     {({ listeners, attributes, isDragging }) => {
@@ -594,37 +636,108 @@ function CanvasContainer({
                                                             id={`live-node-block-${section.id}`} 
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
-                                                                setActiveSectionId(section.id);
+                                                                if (setActiveSectionId) setActiveSectionId(section.id);
                                                             }} 
                                                             style={{ zIndex: isActive ? 60 : (displaySections.length - idx) }}
-                                                            className={`relative group rounded-2xl sm:rounded-3xl border p-2.5 sm:p-4 md:p-6 transition-all duration-300 cursor-pointer w-full overflow-visible scroll-mt-24 ${
+                                                            className={`relative group rounded-2xl sm:rounded-3xl border p-2.5 sm:p-4 md:p-6 transition-all duration-200 cursor-pointer w-full overflow-visible scroll-mt-24 ${
                                                                 isActive
-                                                                    ? 'border-blue-500/50 bg-blue-500/5 shadow-[0_0_30px_rgba(59,130,246,0.15)] ring-1 ring-blue-500/20'
+                                                                    ? 'border-indigo-500 bg-indigo-500/[0.04] shadow-[0_0_28px_rgba(99,102,241,0.18)] ring-2 ring-indigo-500/30'
                                                                     : globalBgImage
                                                                         ? 'border-white/10 bg-black/25 hover:bg-black/35 backdrop-blur-sm'
                                                                         : isLightCanvas
-                                                                            ? 'border-transparent hover:border-slate-300 bg-slate-900/[0.02] hover:bg-slate-900/[0.04]'
-                                                                            : 'border-transparent hover:border-slate-700/50 bg-slate-900/30 hover:bg-slate-900/60'
-                                                            } ${isDragging ? 'border-dashed border-blue-400 bg-blue-900/20' : ''} ${isDimmed ? 'opacity-30 scale-[0.98] grayscale-[30%]' : 'opacity-100'} ${isHighlighted ? 'ring-2 ring-blue-500/50 shadow-[0_0_40px_rgba(59,130,246,0.2)]' : ''}`}
+                                                                            ? 'border-transparent hover:border-indigo-300/70 bg-slate-900/[0.015] hover:bg-slate-900/[0.03]'
+                                                                            : 'border-transparent hover:border-slate-700/70 bg-slate-900/20 hover:bg-slate-900/45'
+                                                            } ${isDragging ? 'border-dashed border-indigo-400 bg-indigo-900/20' : ''} ${meta.hidden ? 'opacity-50' : ''} ${isDimmed ? 'opacity-30 scale-[0.98] grayscale-[30%]' : ''} ${isHighlighted ? 'ring-2 ring-indigo-500/60 shadow-[0_0_40px_rgba(99,102,241,0.22)]' : ''}`}
                                                         >
-                                                            {/* Floating Action Menu */}
+                                                            {/* Top-left Block Identity & Status Pill */}
+                                                            <div className={`absolute -top-3 left-3 sm:left-6 z-20 flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[10px] font-bold tracking-wide transition-all duration-200 border shadow-md ${
+                                                                isActive
+                                                                    ? 'opacity-100 bg-indigo-600 text-white border-indigo-400/60'
+                                                                    : 'opacity-0 group-hover:opacity-100 bg-slate-900/90 text-slate-200 border-slate-700'
+                                                            }`}>
+                                                                <span className="truncate max-w-[140px]">{blockLabel}</span>
+                                                                {meta.locked && <Lock className="w-3 h-3 text-amber-300" title="Locked" />}
+                                                                {meta.hidden && <span className="px-1.5 py-0.2 rounded bg-amber-500/25 text-amber-200">Hidden</span>}
+                                                                {hiddenDevices.length > 0 && !meta.hidden && (
+                                                                    <span className="px-1.5 py-0.2 rounded bg-slate-700/80 text-slate-300">
+                                                                        Off: {hiddenDevices.join('/')}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+
+                                                            {/* Top-right Contextual Editing Controls */}
                                                             <div 
-                                                                className={`absolute -top-3 right-3 sm:right-6 z-20 flex items-center gap-1 rounded-xl shadow-2xl p-1 text-[11px] font-bold transition-all duration-300 ease-out bg-slate-800/90 backdrop-blur-md border border-slate-700 text-slate-300 ${
-                                                                    isActive ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0'
+                                                                className={`absolute -top-3 right-3 sm:right-6 z-20 flex items-center gap-0.5 rounded-xl shadow-2xl p-1 text-[11px] font-bold transition-all duration-200 bg-slate-900/95 backdrop-blur-md border border-slate-700 text-slate-300 ${
+                                                                    isActive ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0'
                                                                 }`} 
                                                                 onClick={(e) => e.stopPropagation()}
                                                             >
-                                                                <button type="button" {...listeners} {...attributes} className="cursor-grab hover:bg-slate-700/80 p-1.5 rounded-lg transition-colors hover:text-white" title="Drag to reorder">
-                                                                    <GripVertical className="w-3.5 h-3.5" />
-                                                                </button> 
-                                                                <div className="w-px h-3 bg-slate-600/60"></div>
-                                                                <button type="button" onClick={() => onDuplicateSection && onDuplicateSection(section.id)} className="cursor-pointer hover:bg-slate-700/80 p-1.5 rounded-lg transition-colors hover:text-blue-400" title="Duplicate Block">
+                                                                {!meta.locked && (
+                                                                    <button type="button" {...listeners} {...attributes} className="cursor-grab hover:bg-slate-700/80 p-1.5 rounded-lg transition-colors hover:text-white" title="Drag to reorder">
+                                                                        <GripVertical className="w-3.5 h-3.5" />
+                                                                    </button>
+                                                                )}
+                                                                {onMoveSection && !meta.locked && (
+                                                                    <>
+                                                                        <button
+                                                                            type="button"
+                                                                            disabled={idx === 0}
+                                                                            onClick={() => onMoveSection(section.id, 'up')}
+                                                                            className="p-1.5 rounded-lg hover:bg-slate-700/80 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                                                                            title="Move section up"
+                                                                        >
+                                                                            <ChevronUp className="w-3.5 h-3.5" />
+                                                                        </button>
+                                                                        <button
+                                                                            type="button"
+                                                                            disabled={idx === displaySections.length - 1}
+                                                                            onClick={() => onMoveSection(section.id, 'down')}
+                                                                            className="p-1.5 rounded-lg hover:bg-slate-700/80 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                                                                            title="Move section down"
+                                                                        >
+                                                                            <ChevronDown className="w-3.5 h-3.5" />
+                                                                        </button>
+                                                                    </>
+                                                                )}
+                                                                <div className="w-px h-3 bg-slate-700 mx-0.5"></div>
+                                                                {onToggleHidden && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => onToggleHidden(section.id)}
+                                                                        className={`p-1.5 rounded-lg hover:bg-slate-700/80 cursor-pointer ${meta.hidden ? 'text-amber-400' : 'hover:text-white'}`}
+                                                                        title={meta.hidden ? "Show section on live site" : "Hide section on live site"}
+                                                                    >
+                                                                        {meta.hidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                                                                    </button>
+                                                                )}
+                                                                {onToggleLocked && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => onToggleLocked(section.id)}
+                                                                        className={`p-1.5 rounded-lg hover:bg-slate-700/80 cursor-pointer ${meta.locked ? 'text-amber-400' : 'hover:text-white'}`}
+                                                                        title={meta.locked ? "Unlock section" : "Lock section"}
+                                                                    >
+                                                                        {meta.locked ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                                                                    </button>
+                                                                )}
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => onDuplicateSection && onDuplicateSection(section.id)}
+                                                                    className="cursor-pointer hover:bg-slate-700/80 p-1.5 rounded-lg transition-colors hover:text-indigo-300"
+                                                                    title="Duplicate Block"
+                                                                >
                                                                     <Copy className="w-3.5 h-3.5" />
-                                                                </button> 
-                                                                <div className="w-px h-3 bg-slate-600/60"></div>
-                                                                <button type="button" onClick={() => onDeleteSection && onDeleteSection(section.id)} className="cursor-pointer hover:bg-red-500/20 p-1.5 rounded-lg transition-colors hover:text-red-400" title="Delete Block">
-                                                                    <Trash2 className="w-3.5 h-3.5" />
-                                                                </button> 
+                                                                </button>
+                                                                {!meta.locked && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => onDeleteSection && onDeleteSection(section.id, blockLabel)}
+                                                                        className="cursor-pointer hover:bg-rose-500/20 p-1.5 rounded-lg transition-colors hover:text-rose-400"
+                                                                        title="Delete Block"
+                                                                    >
+                                                                        <Trash2 className="w-3.5 h-3.5" />
+                                                                    </button>
+                                                                )}
                                                             </div>
 
                                                             <div className="w-full">

@@ -9,6 +9,7 @@ export const SECTION_LABELS = {
     services: "Services",
     testimonials: "Testimonials",
     certifications: "Certifications",
+    achievements: "Achievements",
     stats: "Statistics",
     blog: "Blog",
 };
@@ -22,6 +23,7 @@ export const SECTION_ORDER_WEIGHTS = {
     projects_grid: 60,
     services: 70,
     certifications: 80,
+    achievements: 85,
     testimonials: 90,
     stats: 100,
     blog: 110,
@@ -29,19 +31,19 @@ export const SECTION_ORDER_WEIGHTS = {
 };
 
 export const DEFAULT_BLOCK_DATA = {
-    hero: { heading: "Your Name", subheading: "Professional Headline" },
-    about: { bio: "Write about yourself..." },
-    education: { schools: [] },
-    skills: { items: [] },
-    projects_grid: { title: "Showcase of Innovations", projects: [] },
-    contact: { text: "Let's connect — reach me via email or any of my channels below." },
-    experience: { items: [] },
-    services: { items: [] },
-    testimonials: { items: [] },
-    certifications: { items: [] },
-    achievements: { items: [] },
-    stats: { items: [] },
-    blog: { articles: [] }
+    hero: { heading: "Your Name", subheading: "Professional Headline", description: "Building reliable products, systems, and engaging user experiences." },
+    about: { title: "About Me", bio: "Write a concise summary about your background, core strengths, and goals." },
+    education: { title: "Educational Background", schools: [{ institution: "University / Institute", degree: "B.S. in Computer Science", years: "2021 - 2025", score: "GPA: 3.8/4.0" }] },
+    skills: { title: "Core Expertise", items: [{ name: "React", level: 85 }, { name: "Python", level: 88 }] },
+    projects_grid: { title: "Showcase of Innovations", projects: [{ title: "Featured Project", category: "Full Stack", desc: "Describe the problem solved, architecture, and measurable outcome.", tags: ["React", "Django"], projectUrl: "", githubUrl: "" }] },
+    contact: { title: "Get In Touch", text: "Let's connect — reach me via email or any of my channels below.", email: "", phone: "", linkedin: "", github: "" },
+    experience: { title: "Work Experience", items: [{ title: "Software Engineer", company: "Company Name", dates: "2023 - Present", description: "Delivered production web features and improved service reliability." }] },
+    services: { title: "Services & Offerings", items: [{ title: "Web Application Engineering", description: "End-to-end architecture, responsive UI, and REST APIs." }] },
+    testimonials: { title: "Client Testimonials", items: [{ quote: "Consistently ships thoughtful, reliable engineering work on schedule.", name: "Alex Morgan", role: "Engineering Lead" }] },
+    certifications: { title: "Certifications & Awards", items: [{ name: "Cloud Architecture Certification", issuer: "Accredited Provider", date: "2025" }] },
+    achievements: { title: "Achievements & Honors", items: [{ title: "National Hackathon Finalist", issuer: "Tech Summit", date: "2025" }] },
+    stats: { title: "By the Numbers", items: [{ metric: "15+", label: "Shipped Projects" }, { metric: "99.9%", label: "Uptime Target" }] },
+    blog: { title: "Publications & Articles", articles: [{ title: "Engineering Scalable UI Architecture", publisher: "Tech Blog", date: "2025", link: "" }] }
 };
 
 export const DEFAULT_SHOWCASE_SECTIONS = [

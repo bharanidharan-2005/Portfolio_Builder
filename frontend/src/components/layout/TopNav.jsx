@@ -1,377 +1,646 @@
 import { useState, useRef, useEffect, memo } from "react";
-import { 
-    Palette, ChevronDown, Check, Menu, 
-    HelpCircle, Eye, Undo2, Redo2, Rocket, CheckCircle2, AlertCircle,
-    SlidersHorizontal, ArrowLeft
+import {
+  Palette,
+  ChevronDown,
+  Check,
+  Menu,
+  HelpCircle,
+  Eye,
+  Undo2,
+  Redo2,
+  Rocket,
+  CheckCircle2,
+  AlertCircle,
+  SlidersHorizontal,
+  ArrowLeft,
+  Monitor,
+  Tablet,
+  Smartphone,
+  ZoomIn,
+  ZoomOut,
+  Maximize2,
+  Minimize2,
+  FileText,
+  Plus,
+  Pencil,
 } from "lucide-react";
 import { PORTFOLIO_THEMES } from "../../canvas/themes.js";
 import { SaveStatusBadge } from "../ui";
 
-export const TopNav = memo(function TopNav({ 
-    onDeploy, theme, activeTheme, onThemeChange, 
-    onToggleLeft, onToggleRight, isRightOpen, userData, onHelpClick,
-    isPreviewMode, onTogglePreview, onUndo, canUndo, onRedo, canRedo,
-    sections = [], saveStatus = "saved", lastSavedAt = null, onRetrySave,
-    onBackToDashboard
+export const TopNav = memo(function TopNav({
+  onDeploy,
+  theme,
+  activeTheme,
+  onThemeChange,
+  onToggleLeft,
+  onToggleRight,
+  isRightOpen,
+  onHelpClick,
+  isPreviewMode,
+  onTogglePreview,
+  onUndo,
+  canUndo,
+  onRedo,
+  canRedo,
+  sections = [],
+  saveStatus = "saved",
+  saveError = "",
+  isPublishing = false,
+  isPublished = false,
+  lastSavedAt = null,
+  onRetrySave,
+  onBackToDashboard,
+  portfolioTitle = "Untitled Portfolio",
+  onRenamePortfolio,
+  pages = [],
+  activePage = "Home",
+  onSelectPage,
+  onAddPage,
+  canvasViewport = "desktop",
+  onChangeViewport,
+  canvasZoom = 1,
+  isFitZoom = false,
+  onZoomIn,
+  onZoomOut,
+  onZoomFit,
+  isFullscreen = false,
+  onToggleFullscreen,
 }) {
-    const isLight = theme === 'light';
-    const isSystem = theme === 'system';
-    const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-    const [isChecklistOpen, setIsChecklistOpen] = useState(false);
-    const dropdownRef = useRef(null);
-    const checklistRef = useRef(null);
+  const isLight = theme === "light";
+  const isSystem = theme === "system";
+  const [isThemeOpen, setIsThemeOpen] = useState(false);
+  const [isChecklistOpen, setIsChecklistOpen] = useState(false);
+  const [isPageOpen, setIsPageOpen] = useState(false);
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [titleDraft, setTitleDraft] = useState(portfolioTitle);
+  const [addingPage, setAddingPage] = useState(false);
+  const [newPageName, setNewPageName] = useState("");
 
-    useEffect(() => {
-        function handleClickOutside(event) {
-            if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-                setIsDropdownOpen(false);
-            }
-            if (checklistRef.current && !checklistRef.current.contains(event.target)) {
-                setIsChecklistOpen(false);
-            }
-        }
-        document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, []);
+  const themeRef = useRef(null);
+  const checklistRef = useRef(null);
+  const pageRef = useRef(null);
 
-    const currentThemeId = activeTheme || 'modern_glass';
-    const currentThemeData = PORTFOLIO_THEMES && PORTFOLIO_THEMES[currentThemeId];
-    const currentThemeName = (currentThemeData && currentThemeData.name) || "Modern Glass";
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (themeRef.current && !themeRef.current.contains(event.target)) {
+        setIsThemeOpen(false);
+      }
+      if (checklistRef.current && !checklistRef.current.contains(event.target)) {
+        setIsChecklistOpen(false);
+      }
+      if (pageRef.current && !pageRef.current.contains(event.target)) {
+        setIsPageOpen(false);
+        setAddingPage(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
-    // --- Quality Checklist Logic ---
-    const getQualityChecks = () => {
-        const hasHero = sections.some(s => s.section_type === 'hero');
-        const hasAbout = sections.some(s => s.section_type === 'about');
-        const hasProjects = sections.some(s => s.section_type === 'projects_grid');
-        const hasContact = sections.some(s => s.section_type === 'contact');
-        
-        const checks = [
-            { label: "Hero Header & Introduction", passed: hasHero },
-            { label: "About Me / Biography", passed: hasAbout },
-            { label: "Projects / Portfolio Grid", passed: hasProjects },
-            { label: "Contact Information", passed: hasContact }
-        ];
-        
-        const passedCount = checks.filter(c => c.passed).length;
-        return { checks, passedCount, totalCount: checks.length };
-    };
-    
-    const { checks, passedCount, totalCount } = getQualityChecks();
-    const allPassed = passedCount === totalCount;
+  const currentThemeId = activeTheme || "modern_glass";
+  const currentThemeData = PORTFOLIO_THEMES && PORTFOLIO_THEMES[currentThemeId];
+  const currentThemeName = (currentThemeData && currentThemeData.name) || "Modern Glass";
 
-    return ( 
-        <div className={`flex items-center justify-between gap-1.5 sm:gap-4 px-2.5 sm:px-5 border-b w-full h-full transition-colors ${
-            isSystem 
-                ? 'bg-[#0c051a]/95 backdrop-blur-2xl border-[#7c00ff]/30 text-white shadow-[0_4px_25px_rgba(124,0,255,0.18)]' 
-                : (isLight ? 'bg-white border-slate-200/90 shadow-xs' : 'bg-[#0B0F19]/90 backdrop-blur-2xl border-slate-800/80')
-        }`}>
-            
-            {/* 1. LEFT SECTION - Logo & Branding */}
-            <div className="flex items-center gap-1.5 sm:gap-3 shrink-0 min-w-0">
-                <button 
-                    onClick={onToggleLeft} 
-                    className={`lg:hidden p-1.5 rounded-lg transition-colors cursor-pointer shrink-0 ${
-                        isSystem ? 'text-slate-200 hover:bg-[#7c00ff]/20' : (isLight ? 'text-slate-600 hover:bg-slate-100' : 'text-slate-300 hover:bg-slate-800')
-                    }`}
-                    aria-label="Toggle navigation menu"
-                >
-                    <Menu className="w-5 h-5" />
-                </button> 
-                <img
-                    src="/logo.png"
-                    alt="AuraBuild Logo"
-                    className="w-7 h-7 sm:w-8 sm:h-8 object-contain shrink-0"
-                /> 
-                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                    {onBackToDashboard && (
-                        <button
-                            type="button"
-                            onClick={onBackToDashboard}
-                            title="Back to Dashboard"
-                            aria-label="Back to Dashboard"
-                            className={`inline-flex items-center gap-1 p-1.5 sm:px-2 sm:py-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                                isLight ? 'border-slate-200 text-slate-600 hover:bg-slate-100' : 'border-slate-800 text-slate-300 hover:bg-slate-800'
-                            }`}
-                        >
-                            <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
-                            <span className="hidden sm:inline">Dashboard</span>
-                        </button>
-                    )}
-                    <h1 className={`text-base font-sora font-extrabold tracking-tight hidden md:block ${
-                        isSystem ? 'text-white drop-shadow-[0_0_10px_rgba(124,0,255,0.5)]' : (isLight ? 'text-slate-900' : 'text-slate-100')
-                    }`}>
-                        AuraBuild 
-                    </h1> 
-                    <span className={`hidden xl:inline-block text-[10px] font-mono px-1.5 py-0.5 rounded font-semibold ${
-                        isSystem 
-                            ? 'bg-[#7c00ff]/20 text-[#c084fc] border border-[#7c00ff]/40 shadow-[0_0_10px_rgba(124,0,255,0.3)]' 
-                            : (isLight ? 'bg-slate-100 text-slate-600 border border-slate-200' : 'bg-slate-800 text-slate-300 border border-slate-700')
-                    }`}>
-                        Studio
-                    </span>
-                </div>
-            </div>
+  const checks = [
+    { label: "Hero Header & Intro", passed: sections.some((s) => s.section_type === "hero") },
+    { label: "About Me / Bio", passed: sections.some((s) => s.section_type === "about") },
+    { label: "Projects Showcase", passed: sections.some((s) => s.section_type === "projects_grid") },
+    { label: "Contact Information", passed: sections.some((s) => s.section_type === "contact") },
+  ];
+  const passedCount = checks.filter((c) => c.passed).length;
+  const totalCount = checks.length;
+  const allPassed = passedCount === totalCount;
 
-            {/* 2. CENTER SECTION - Global Canvas Controls (Checklist & Theme Selector) */}
-            <div className="flex-1 flex items-center justify-center gap-2 sm:gap-3 max-w-xl">
-                
-                {/* Undo / Redo Toolbar */}
-                {(onUndo || onRedo) && (
-                    <div className={`hidden lg:flex items-center gap-0.5 p-1 rounded-lg border ${
-                        isSystem 
-                            ? 'border-[#7c00ff]/30 bg-[#0e0720]/80 shadow-[0_0_10px_rgba(124,0,255,0.15)]' 
-                            : 'border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/50'
-                    }`}>
-                        <button
-                            type="button"
-                            onClick={onUndo}
-                            disabled={!canUndo}
-                            className={`p-1.5 rounded-md transition-all ${
-                                !canUndo 
-                                    ? 'opacity-30 cursor-not-allowed text-slate-400' 
-                                    : (isSystem 
-                                        ? 'text-slate-200 hover:text-white hover:bg-[#7c00ff]/20 cursor-pointer shadow-xs' 
-                                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-slate-800 cursor-pointer shadow-xs')
-                            }`}
-                            title="Undo (Ctrl+Z)"
-                            aria-label="Undo"
-                        >
-                            <Undo2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                            type="button"
-                            onClick={onRedo}
-                            disabled={!canRedo}
-                            className={`p-1.5 rounded-md transition-all ${
-                                !canRedo 
-                                    ? 'opacity-30 cursor-not-allowed text-slate-400' 
-                                    : (isSystem 
-                                        ? 'text-slate-200 hover:text-white hover:bg-[#7c00ff]/20 cursor-pointer shadow-xs' 
-                                        : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white dark:hover:bg-slate-800 cursor-pointer shadow-xs')
-                            }`}
-                            title="Redo (Ctrl+Y)"
-                            aria-label="Redo"
-                        >
-                            <Redo2 className="w-3.5 h-3.5" />
-                        </button>
-                    </div>
-                )}
+  const commitTitle = () => {
+    const trimmed = (titleDraft || "").trim();
+    setEditingTitle(false);
+    if (trimmed && trimmed !== portfolioTitle && onRenamePortfolio) {
+      onRenamePortfolio(trimmed);
+    } else {
+      setTitleDraft(portfolioTitle);
+    }
+  };
 
-                {/* Quality Checklist Button */}
-                <div className="relative hidden md:block" ref={checklistRef}>
-                    <button 
-                        type="button" 
-                        onClick={() => setIsChecklistOpen(!isChecklistOpen)} 
-                        className={`flex items-center gap-2 border rounded-lg px-2.5 py-1.5 transition-all cursor-pointer ${
-                            isSystem
-                                ? 'bg-[#0e0720]/80 border-[#7c00ff]/30 hover:border-[#7c00ff]/60 text-slate-200 shadow-[0_0_10px_rgba(124,0,255,0.15)]'
-                                : (isLight 
-                                    ? 'bg-slate-50 border-slate-200/90 hover:bg-slate-100 hover:border-slate-300 text-slate-700' 
-                                    : 'bg-slate-900/70 border-slate-800 hover:bg-slate-800 text-slate-200')
-                        }`}
-                        aria-expanded={isChecklistOpen}
-                        aria-haspopup="true"
-                    >
-                        {allPassed ? (
-                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                        ) : (
-                            <AlertCircle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
-                        )}
-                        <span className="text-xs font-medium">
-                            Checklist
-                        </span>
-                        <span className={`text-[10px] font-mono px-1 rounded ${
-                            allPassed 
-                                ? (isSystem ? 'bg-emerald-950/80 text-emerald-300 border border-emerald-500/30' : (isLight ? 'bg-emerald-100 text-emerald-700 font-bold' : 'bg-emerald-950 text-emerald-300'))
-                                : (isSystem ? 'bg-amber-950/80 text-amber-300 border border-amber-500/30' : (isLight ? 'bg-amber-100 text-amber-700 font-bold' : 'bg-amber-950 text-amber-300'))
-                        }`}>
-                            {passedCount}/{totalCount}
-                        </span>
-                    </button>
-                    
-                    {isChecklistOpen && (
-                        <div className={`absolute top-full left-1/2 -translate-x-1/2 mt-2 w-[270px] rounded-xl border shadow-xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150 ${
-                            isSystem ? 'bg-[#0d061c] border-[#7c00ff]/40 shadow-[0_4px_30px_rgba(124,0,255,0.3)]' : (isLight ? 'bg-white border-slate-200' : 'bg-[#0F172A] border-slate-700/80')
-                        }`}>
-                            <div className={`p-3 border-b flex items-center justify-between ${
-                                isSystem ? 'border-[#7c00ff]/20 bg-[#120826]' : (isLight ? 'border-slate-100 bg-slate-50' : 'border-slate-800 bg-slate-900/60')
-                            }`}>
-                                <h3 className={`text-xs font-bold uppercase tracking-wider ${isSystem ? 'text-purple-200' : (isLight ? 'text-slate-800' : 'text-slate-100')}`}>
-                                    Portfolio Quality
-                                </h3>
-                                <span className={`text-[11px] font-mono font-bold ${isSystem ? 'text-[#c084fc]' : 'text-slate-400'}`}>
-                                    {Math.round((passedCount / totalCount) * 100)}%
-                                </span>
-                            </div>
-                            <div className="p-2 space-y-1">
-                                {checks.map((check, i) => (
-                                    <div key={i} className={`flex items-center gap-2.5 p-2 rounded-lg text-xs font-medium transition-colors ${
-                                        check.passed 
-                                            ? (isSystem ? 'text-slate-200 hover:bg-[#7c00ff]/15' : (isLight ? 'text-slate-700 hover:bg-slate-50' : 'text-slate-300 hover:bg-slate-800/40')) 
-                                            : (isSystem ? 'text-slate-500' : (isLight ? 'text-slate-400' : 'text-slate-500'))
-                                    }`}>
-                                        <div className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${
-                                            check.passed 
-                                                ? 'bg-emerald-500 text-white' 
-                                                : (isSystem ? 'border border-slate-700 bg-slate-900 text-transparent' : (isLight ? 'border border-slate-300 bg-slate-100 text-transparent' : 'border border-slate-700 bg-slate-800 text-transparent'))
-                                        }`}>
-                                            {check.passed && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-                                        </div>
-                                        <span className="truncate">{check.label}</span>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-                </div>
+  const handleCreatePage = (e) => {
+    e.preventDefault();
+    const clean = newPageName.trim();
+    if (!clean || !onAddPage) return;
+    onAddPage(clean);
+    setNewPageName("");
+    setAddingPage(false);
+    setIsPageOpen(false);
+  };
 
-                {/* Theme Selector Dropdown (Hidden on < sm since it's prominently accessible in mobile drawer) */}
-                <div className="relative hidden sm:block max-w-[170px] sm:max-w-[210px] w-full" ref={dropdownRef}>
-                    <button 
-                        type="button" 
-                        onClick={() => setIsDropdownOpen(!isDropdownOpen)} 
-                        className={`flex items-center justify-between gap-2 border rounded-lg px-2.5 py-1.5 w-full transition-all cursor-pointer ${
-                            isSystem 
-                                ? 'bg-[#0e0720]/80 border-[#7c00ff]/30 hover:border-[#7c00ff]/60 text-slate-200 shadow-[0_0_10px_rgba(124,0,255,0.15)]' 
-                                : (isLight 
-                                    ? 'bg-slate-50 border-slate-200/90 hover:bg-slate-100 hover:border-slate-300 text-slate-800' 
-                                    : 'bg-slate-900/70 border-slate-800 hover:bg-slate-800 text-slate-200')
-                        }`}
-                        aria-expanded={isDropdownOpen}
-                        aria-haspopup="true"
-                    >
-                        <div className="flex items-center gap-2 overflow-hidden">
-                            <Palette className={`h-3.5 w-3.5 shrink-0 ${isSystem ? 'text-[#c084fc]' : (isLight ? 'text-slate-500' : 'text-slate-400')}`} /> 
-                            <span className="text-xs font-medium truncate"> 
-                                {currentThemeName.replace(/^\d+\.\s*/, '')} 
-                            </span> 
-                        </div> 
-                        <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''} ${isSystem ? 'text-[#c084fc]' : (isLight ? 'text-slate-400' : 'text-slate-500')}`} /> 
-                    </button>
+  const surfaceCls = isSystem
+    ? "bg-[#0e0720]/80 border-[#7c00ff]/30 hover:border-[#7c00ff]/60 text-slate-200"
+    : isLight
+      ? "bg-slate-50 border-slate-200 hover:bg-slate-100 text-slate-700"
+      : "bg-slate-900/70 border-slate-800 hover:bg-slate-800 text-slate-200";
 
-                    {isDropdownOpen && ( 
-                        <div className={`absolute top-full left-0 sm:left-1/2 sm:-translate-x-1/2 mt-2 w-[220px] rounded-xl border shadow-xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150 ${
-                            isSystem ? 'bg-[#0d061c] border-[#7c00ff]/40 shadow-[0_4px_30px_rgba(124,0,255,0.3)]' : (isLight ? 'bg-white border-slate-200' : 'bg-[#0F172A] border-slate-700/80')
-                        }`}>
-                            <div className="max-h-64 overflow-y-auto p-1 custom-scrollbar"> 
-                                {PORTFOLIO_THEMES && Object.entries(PORTFOLIO_THEMES).map(([themeKey, themeOption]) => {
-                                    const isSelected = currentThemeId === themeKey;
-                                    return ( 
-                                        <button 
-                                            key={themeKey}
-                                            type="button"
-                                            onClick={() => {
-                                                if (onThemeChange) onThemeChange(themeKey);
-                                                setIsDropdownOpen(false);
-                                            }}
-                                            className={`w-full flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg transition-colors text-left cursor-pointer ${
-                                                isSelected
-                                                    ? (isSystem 
-                                                        ? 'bg-[#7c00ff]/25 text-[#d8b4fe] font-bold border border-[#7c00ff]/30' 
-                                                        : (isLight ? 'bg-blue-50 text-blue-700 font-bold' : 'bg-blue-600/20 text-blue-400 font-bold'))
-                                                    : (isSystem 
-                                                        ? 'text-slate-300 hover:bg-[#7c00ff]/15 hover:text-white' 
-                                                        : (isLight ? 'text-slate-700 hover:bg-slate-100' : 'text-slate-300 hover:bg-slate-800/60'))
-                                            }`} 
-                                        >
-                                            <span className="truncate">{themeOption.name.replace(/^\d+\.\s*/, '')}</span> 
-                                            {isSelected && <Check className={`h-3.5 w-3.5 shrink-0 ${isSystem ? 'text-[#c084fc]' : 'text-blue-500'}`} />} 
-                                        </button>
-                                    );
-                                })} 
-                            </div> 
-                        </div>
-                    )} 
-                </div>
-            </div>
+  const popoverCls = isSystem
+    ? "bg-[#0d061c] border-[#7c00ff]/40 shadow-[0_4px_30px_rgba(124,0,255,0.3)]"
+    : isLight
+      ? "bg-white border-slate-200 shadow-xl"
+      : "bg-[#0F172A] border-slate-700/80 shadow-xl";
 
-            {/* 3. RIGHT SECTION - Actions & User Profile */}
-            <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-                <div className="hidden sm:block shrink-0">
-                    <SaveStatusBadge status={saveStatus} lastSavedAt={lastSavedAt} onRetry={onRetrySave} />
-                </div>
-                {/* Live Preview Button */}
-                <button 
-                    type="button"
-                    onClick={onTogglePreview}
-                    className={`flex items-center gap-1.5 px-2 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg border transition-all cursor-pointer active:scale-95 whitespace-nowrap shrink-0 ${
-                        isPreviewMode
-                            ? (isSystem ? 'bg-[#7c00ff]/30 border-[#7c00ff] text-white shadow-[0_0_15px_rgba(124,0,255,0.4)]' : 'bg-blue-600 border-blue-600 text-white shadow-sm')
-                            : (isSystem 
-                                ? 'bg-[#0e0720]/80 border-[#7c00ff]/40 text-purple-200 hover:text-white hover:bg-[#7c00ff]/20 shadow-[0_0_10px_rgba(124,0,255,0.15)]' 
-                                : (isLight ? 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100' : 'bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800'))
-                    }`}
-                    title="Open Live Preview (Test Portfolio)"
-                    aria-label="Toggle Live Preview"
-                >
-                    <Eye className="h-3.5 w-3.5 shrink-0" /> 
-                    <span className="hidden sm:inline">Preview</span> 
-                </button>
+  return (
+    <div
+      className={`flex items-center justify-between gap-2 px-2.5 sm:px-4 border-b w-full h-full transition-colors ${
+        isSystem
+          ? "bg-[#0c051a]/95 backdrop-blur-2xl border-[#7c00ff]/30 text-white shadow-[0_4px_25px_rgba(124,0,255,0.18)]"
+          : isLight
+            ? "bg-white border-slate-200/90 shadow-xs text-slate-900"
+            : "bg-[#0B0F19]/95 backdrop-blur-2xl border-slate-800/80 text-slate-100"
+      }`}
+    >
+      {/* 1. LEFT SECTION: Mobile Drawer Toggle, Logo, Back to Dashboard, Portfolio Name, Page Selector */}
+      <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink">
+        <button
+          type="button"
+          onClick={onToggleLeft}
+          className={`lg:hidden p-1.5 rounded-lg transition-colors cursor-pointer shrink-0 ${
+            isSystem
+              ? "text-slate-200 hover:bg-[#7c00ff]/20"
+              : isLight
+                ? "text-slate-600 hover:bg-slate-100"
+                : "text-slate-300 hover:bg-slate-800"
+          }`}
+          aria-label="Toggle section navigator"
+        >
+          <Menu className="w-4 h-4" />
+        </button>
 
-                {/* Dominant Primary Action: Deploy */}
-                <button 
-                    type="button"
-                    onClick={onDeploy}
-                    className={`flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-white rounded-lg transition-all cursor-pointer active:scale-95 whitespace-nowrap shrink-0 ${
-                        isSystem 
-                            ? 'bg-gradient-to-r from-[#7c00ff] via-[#9400d3] to-[#7c00ff] hover:brightness-110 shadow-[0_0_20px_rgba(124,0,255,0.6)] border border-[#7c00ff]/50' 
-                            : 'bg-blue-600 hover:bg-blue-700 shadow-sm hover:shadow-md'
-                    }`}
-                    title="Publish & deploy portfolio live"
-                >
-                    <Rocket className="h-3.5 w-3.5 shrink-0" /> 
-                    <span>Deploy</span> 
-                </button>
+        <img
+          src="/logo.png"
+          alt="AuraBuild Logo"
+          className="w-6 h-6 sm:w-7 sm:h-7 object-contain shrink-0"
+        />
 
-                {/* Help Button */}
-                <button 
-                    type="button"
-                    onClick={onHelpClick}
-                    className={`p-1.5 rounded-lg transition-colors cursor-pointer hidden md:block ${
-                        isSystem ? 'text-slate-300 hover:text-white hover:bg-[#7c00ff]/20' : (isLight ? 'text-slate-500 hover:text-slate-800 hover:bg-slate-100' : 'text-slate-400 hover:text-white hover:bg-slate-800')
-                    }`}
-                    title="How to use AuraBuild" 
-                    aria-label="Help and guidance"
-                >
-                    <HelpCircle className="h-4 w-4" /> 
-                </button>
+        {onBackToDashboard && (
+          <button
+            type="button"
+            onClick={onBackToDashboard}
+            title="Back to Dashboard"
+            aria-label="Back to Dashboard"
+            className={`inline-flex items-center gap-1 p-1.5 sm:px-2 sm:py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${surfaceCls}`}
+          >
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden xl:inline">Dashboard</span>
+          </button>
+        )}
 
-                {/* USER PROFILE AVATAR */}
-                <div className={`hidden sm:flex items-center gap-2 pl-2 border-l shrink-0 ${isSystem ? 'border-[#7c00ff]/30' : (isLight ? 'border-slate-200' : 'border-slate-800')}`}>
-                    <span className={`text-xs font-semibold hidden xl:block truncate max-w-[120px] ${isSystem ? 'text-purple-200' : (isLight ? 'text-slate-800' : 'text-slate-200')}`}>
-                        {userData?.name || "Developer"}
-                    </span>
-                    
-                    <div 
-                        className={`w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center text-base rounded-full shadow-xs border shrink-0 ${
-                            isSystem ? 'bg-[#120826] border-[#7c00ff]/40 shadow-[0_0_10px_rgba(124,0,255,0.3)]' : (isLight ? 'bg-slate-50 border-slate-200' : 'bg-slate-800 border-slate-700')
-                        }`}
-                        title="Profile Settings"
-                    >
-                        {userData?.avatar || "👨‍💻"}
-                    </div>
-                </div>
-
-                {/* Right Sidebar Studio Toggle */}
-                <button 
-                    type="button"
-                    onClick={onToggleRight} 
-                    title={isRightOpen ? "Hide Studio Panel" : "Show Studio Panel"}
-                    className={`px-2 sm:px-2.5 py-1.5 rounded-lg border transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                        isRightOpen 
-                            ? (isSystem 
-                                ? 'text-[#c084fc] bg-[#7c00ff]/20 border-[#7c00ff]/40 shadow-[0_0_12px_rgba(124,0,255,0.35)]' 
-                                : (isLight ? 'text-blue-700 bg-blue-50 border-blue-200 shadow-xs' : 'text-blue-400 bg-blue-500/20 border-blue-500/30 shadow-xs')) 
-                            : (isSystem 
-                                ? 'text-slate-300 hover:text-white bg-[#0e0720]/80 border-[#7c00ff]/30 hover:border-[#7c00ff]/60' 
-                                : (isLight ? 'text-slate-600 hover:text-slate-900 bg-slate-50 border-slate-200 hover:bg-slate-100' : 'text-slate-400 hover:text-white bg-slate-900 border-slate-800 hover:bg-slate-800'))
-                    }`}
-                    aria-label={isRightOpen ? "Collapse studio panel" : "Expand studio panel"}
-                >
-                    <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
-                    <span className="text-xs font-semibold hidden sm:inline">Studio</span>
-                </button> 
-            </div> 
+        {/* Editable Portfolio Title */}
+        <div className="hidden md:flex items-center min-w-0 max-w-[170px]">
+          {editingTitle ? (
+            <input
+              type="text"
+              autoFocus
+              value={titleDraft}
+              onChange={(e) => setTitleDraft(e.target.value)}
+              onBlur={commitTitle}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") commitTitle();
+                if (e.key === "Escape") {
+                  setTitleDraft(portfolioTitle);
+                  setEditingTitle(false);
+                }
+              }}
+              className={`w-full px-2 py-1 text-xs font-semibold rounded-md border outline-none ${
+                isLight
+                  ? "bg-white border-indigo-500 text-slate-900"
+                  : "bg-slate-900 border-indigo-500 text-white"
+              }`}
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setTitleDraft(portfolioTitle);
+                if (onRenamePortfolio) setEditingTitle(true);
+              }}
+              title={onRenamePortfolio ? "Click to rename portfolio" : portfolioTitle}
+              className={`group flex items-center gap-1 px-1.5 py-1 rounded-md text-xs font-semibold truncate transition-colors ${
+                onRenamePortfolio ? "cursor-pointer hover:bg-slate-500/10" : ""
+              }`}
+            >
+              <span className="truncate">{portfolioTitle || "Untitled Portfolio"}</span>
+              {onRenamePortfolio && (
+                <Pencil className="w-2.5 h-2.5 opacity-0 group-hover:opacity-60 shrink-0" />
+              )}
+            </button>
+          )}
         </div>
-    );
-});
+
+        {/* Page Selector */}
+        {pages.length > 0 && (
+          <div className="relative shrink-0" ref={pageRef}>
+            <button
+              type="button"
+              onClick={() => setIsPageOpen((v) => !v)}
+              className={`flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition-colors ${surfaceCls}`}
+              title="Switch or add portfolio page"
+              aria-expanded={isPageOpen}
+            >
+              <FileText className="w-3 h-3 text-indigo-400 shrink-0" />
+              <span className="max-w-[80px] sm:max-w-[110px] truncate">{activePage}</span>
+              <ChevronDown className={`w-3 h-3 shrink-0 transition-transform ${isPageOpen ? "rotate-180" : ""}`} />
+            </button>
+
+            {isPageOpen && (
+              <div className={`absolute top-full left-0 mt-1.5 w-52 rounded-xl border z-50 overflow-hidden ${popoverCls}`}>
+                <div className="px-3 py-2 border-b border-slate-700/30 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Portfolio Pages ({pages.length})
+                </div>
+                <div className="max-h-48 overflow-y-auto p-1 space-y-0.5">
+                  {pages.map((p) => {
+                    const isSelected = p.name === activePage;
+                    return (
+                      <button
+                        key={p.id || p.name}
+                        type="button"
+                        onClick={() => {
+                          onSelectPage?.(p.name);
+                          setIsPageOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-left cursor-pointer ${
+                          isSelected
+                            ? "bg-indigo-600/20 text-indigo-400 font-semibold"
+                            : isLight
+                              ? "text-slate-700 hover:bg-slate-100"
+                              : "text-slate-300 hover:bg-slate-800/70"
+                        }`}
+                      >
+                        <span className="truncate">{p.name}</span>
+                        {isSelected && <Check className="w-3.5 h-3.5 text-indigo-400 shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+                {onAddPage && (
+                  <div className="p-1.5 border-t border-slate-700/30">
+                    {addingPage ? (
+                      <form onSubmit={handleCreatePage} className="flex items-center gap-1">
+                        <input
+                          type="text"
+                          autoFocus
+                          value={newPageName}
+                          onChange={(e) => setNewPageName(e.target.value)}
+                          placeholder="Page name..."
+                          className={`flex-1 min-w-0 px-2 py-1 text-xs rounded-md border outline-none ${
+                            isLight
+                              ? "bg-white border-slate-300 text-slate-900"
+                              : "bg-slate-950 border-slate-700 text-white"
+                          }`}
+                        />
+                        <button
+                          type="submit"
+                          className="px-2 py-1 rounded-md text-[11px] font-semibold bg-indigo-600 text-white cursor-pointer"
+                        >
+                          Add
+                        </button>
+                      </form>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setAddingPage(true)}
+                        className="w-full flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium text-indigo-400 hover:bg-indigo-500/10 cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>New Page</span>
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* 2. CENTER SECTION: Undo/Redo, Save/Autosave Status, Theme Quick Switcher, Quality Checklist */}
+      <div className="flex items-center justify-center gap-1.5 sm:gap-2 shrink-0">
+        {(onUndo || onRedo) && (
+          <div
+            className={`hidden sm:flex items-center gap-0.5 p-0.5 rounded-lg border ${
+              isSystem
+                ? "border-[#7c00ff]/30 bg-[#0e0720]/80"
+                : isLight
+                  ? "border-slate-200 bg-slate-50"
+                  : "border-slate-800 bg-slate-900/60"
+            }`}
+          >
+            <button
+              type="button"
+              onClick={onUndo}
+              disabled={!canUndo}
+              title="Undo (Ctrl+Z)"
+              aria-label="Undo"
+              className={`p-1.5 rounded-md transition-colors ${
+                !canUndo
+                  ? "opacity-30 cursor-not-allowed text-slate-400"
+                  : isLight
+                    ? "text-slate-600 hover:text-slate-900 hover:bg-white cursor-pointer"
+                    : "text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer"
+              }`}
+            >
+              <Undo2 className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={onRedo}
+              disabled={!canRedo}
+              title="Redo (Ctrl+Y)"
+              aria-label="Redo"
+              className={`p-1.5 rounded-md transition-colors ${
+                !canRedo
+                  ? "opacity-30 cursor-not-allowed text-slate-400"
+                  : isLight
+                    ? "text-slate-600 hover:text-slate-900 hover:bg-white cursor-pointer"
+                    : "text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer"
+              }`}
+            >
+              <Redo2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
+        <div className="shrink-0">
+          <SaveStatusBadge
+            status={saveStatus}
+            lastSavedAt={lastSavedAt}
+            onRetry={onRetrySave}
+            errorMessage={saveError}
+            isPublishing={isPublishing}
+          />
+        </div>
+
+        {/* Compact Theme Quick Dropdown */}
+        <div className="relative hidden 2xl:block" ref={themeRef}>
+          <button
+            type="button"
+            onClick={() => setIsThemeOpen((v) => !v)}
+            className={`flex items-center gap-1.5 border rounded-lg px-2 py-1 text-[11px] font-medium cursor-pointer transition-colors ${surfaceCls}`}
+            aria-expanded={isThemeOpen}
+            title="Portfolio color theme"
+          >
+            <Palette className="h-3.5 w-3.5 text-indigo-400 shrink-0" />
+            <span className="max-w-[100px] truncate">{currentThemeName.replace(/^\d+\.\s*/, "")}</span>
+            <ChevronDown className={`h-3 w-3 shrink-0 transition-transform ${isThemeOpen ? "rotate-180" : ""}`} />
+          </button>
+
+          {isThemeOpen && (
+            <div className={`absolute top-full left-1/2 -translate-x-1/2 mt-1.5 w-52 rounded-xl border z-50 overflow-hidden ${popoverCls}`}>
+              <div className="max-h-60 overflow-y-auto p-1 custom-scrollbar">
+                {PORTFOLIO_THEMES &&
+                  Object.entries(PORTFOLIO_THEMES).map(([themeKey, themeOption]) => {
+                    const isSelected = currentThemeId === themeKey;
+                    return (
+                      <button
+                        key={themeKey}
+                        type="button"
+                        onClick={() => {
+                          onThemeChange?.(themeKey);
+                          setIsThemeOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between px-2.5 py-1.5 text-xs rounded-lg text-left cursor-pointer ${
+                          isSelected
+                            ? "bg-indigo-600/20 text-indigo-400 font-semibold"
+                            : isLight
+                              ? "text-slate-700 hover:bg-slate-100"
+                              : "text-slate-300 hover:bg-slate-800/70"
+                        }`}
+                      >
+                        <span className="truncate">{themeOption.name.replace(/^\d+\.\s*/, "")}</span>
+                        {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-indigo-400" />}
+                      </button>
+                    );
+                  })}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Compact Quality Checklist */}
+        <div className="relative hidden xl:block" ref={checklistRef}>
+          <button
+            type="button"
+            onClick={() => setIsChecklistOpen((v) => !v)}
+            className={`flex items-center gap-1.5 border rounded-lg px-2 py-1 text-[11px] font-medium cursor-pointer transition-colors ${surfaceCls}`}
+            aria-expanded={isChecklistOpen}
+            title="Portfolio completeness checklist"
+          >
+            {allPassed ? (
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+            ) : (
+              <AlertCircle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+            )}
+            <span className="font-mono text-[10px]">
+              {passedCount}/{totalCount}
+            </span>
+          </button>
+
+          {isChecklistOpen && (
+            <div className={`absolute top-full left-1/2 -translate-x-1/2 mt-1.5 w-64 rounded-xl border z-50 overflow-hidden ${popoverCls}`}>
+              <div className="px-3 py-2 border-b border-slate-700/30 flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Launch Checklist
+                </span>
+                <span className="text-[11px] font-mono font-bold text-indigo-400">
+                  {Math.round((passedCount / totalCount) * 100)}%
+                </span>
+              </div>
+              <div className="p-2 space-y-1">
+                {checks.map((check) => (
+                  <div key={check.label} className="flex items-center gap-2 p-1.5 rounded-lg text-xs">
+                    <div
+                      className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${
+                        check.passed ? "bg-emerald-500 text-white" : "border border-slate-600 text-transparent"
+                      }`}
+                    >
+                      {check.passed && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                    </div>
+                    <span className={check.passed ? "" : "text-slate-500"}>{check.label}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* 3. RIGHT SECTION: Responsive Viewport Switcher, Zoom, Fullscreen, Preview, Publish, Studio */}
+      <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        {/* Desktop / Tablet / Mobile Canvas Preview Switcher */}
+        {onChangeViewport && (
+          <div
+            className={`hidden md:flex items-center gap-0.5 p-0.5 rounded-lg border ${
+              isSystem
+                ? "border-[#7c00ff]/30 bg-[#0e0720]/80"
+                : isLight
+                  ? "border-slate-200 bg-slate-50"
+                  : "border-slate-800 bg-slate-900/60"
+            }`}
+            role="group"
+            aria-label="Canvas device preview"
+          >
+            {[
+              { id: "desktop", label: "Desktop preview", icon: Monitor },
+              { id: "tablet", label: "Tablet preview", icon: Tablet },
+              { id: "mobile", label: "Mobile preview", icon: Smartphone },
+            ].map((item) => {
+              const Icon = item.icon;
+              const active = canvasViewport === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onChangeViewport(item.id)}
+                  title={item.label}
+                  aria-label={item.label}
+                  aria-pressed={active}
+                  className={`p-1.5 rounded-md transition-colors cursor-pointer ${
+                    active
+                      ? "bg-indigo-600 text-white shadow-xs"
+                      : isLight
+                        ? "text-slate-600 hover:text-slate-900 hover:bg-white"
+                        : "text-slate-400 hover:text-white hover:bg-slate-800"
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Zoom Controls */}
+        {(onZoomOut || onZoomIn || onZoomFit) && (
+          <div
+            className={`hidden lg:flex items-center gap-0.5 p-0.5 rounded-lg border ${
+              isSystem
+                ? "border-[#7c00ff]/30 bg-[#0e0720]/80"
+                : isLight
+                  ? "border-slate-200 bg-slate-50"
+                  : "border-slate-800 bg-slate-900/60"
+            }`}
+          >
+            <button
+              type="button"
+              onClick={onZoomOut}
+              title="Zoom out"
+              aria-label="Zoom out"
+              className={`p-1 rounded-md cursor-pointer ${
+                isLight ? "text-slate-600 hover:bg-white" : "text-slate-300 hover:bg-slate-800"
+              }`}
+            >
+              <ZoomOut className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={onZoomFit}
+              title="Fit canvas to screen"
+              className={`px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold cursor-pointer ${
+                isFitZoom
+                  ? "bg-indigo-600/20 text-indigo-400"
+                  : isLight
+                    ? "text-slate-700 hover:bg-white"
+                    : "text-slate-200 hover:bg-slate-800"
+              }`}
+            >
+              {isFitZoom ? "Fit" : `${Math.round(canvasZoom * 100)}%`}
+            </button>
+            <button
+              type="button"
+              onClick={onZoomIn}
+              title="Zoom in"
+              aria-label="Zoom in"
+              className={`p-1 rounded-md cursor-pointer ${
+                isLight ? "text-slate-600 hover:bg-white" : "text-slate-300 hover:bg-slate-800"
+              }`}
+            >
+              <ZoomIn className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
+        {/* Fullscreen Canvas Toggle */}
+        {onToggleFullscreen && (
+          <button
+            type="button"
+            onClick={onToggleFullscreen}
+            title={isFullscreen ? "Exit fullscreen" : "Fullscreen workspace"}
+            aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen workspace"}
+            className={`hidden xl:inline-flex p-1.5 rounded-lg border transition-colors cursor-pointer ${surfaceCls}`}
+          >
+            {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+          </button>
+        )}
+
+        {/* Preview Modal Button */}
+        <button
+          type="button"
+          onClick={onTogglePreview}
+          className={`flex items-center gap-1 px-2 sm:px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+            isPreviewMode
+              ? "bg-indigo-600 border-indigo-600 text-white"
+              : surfaceCls
+          }`}
+          title="Open Full Portfolio Preview"
+          aria-label="Preview portfolio"
+        >
+          <Eye className="h-3.5 w-3.5 shrink-0" />
+          <span className="hidden sm:inline">Preview</span>
+        </button>
+
+        {/* Publish / Deploy Button */}
+        <button
+          type="button"
+          onClick={onDeploy}
+          disabled={isPublishing}
+          className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-white rounded-lg transition-all cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0 ${
+            isSystem
+              ? "bg-gradient-to-r from-[#7c00ff] via-[#9400d3] to-[#7c00ff] hover:brightness-110 shadow-[0_0_20px_rgba(124,0,255,0.5)] border border-[#7c00ff]/50"
+              : isPublished
+                ? "bg-emerald-600 hover:bg-emerald-500 shadow-xs"
+                : "bg-indigo-600 hover:bg-indigo-500 shadow-xs"
+          }`}
+          title={isPublished ? "Published live — click to manage or republish" : "Publish portfolio live"}
+        >
+          <Rocket className="h-3.5 w-3.5 shrink-0" />
+          <span>{isPublishing ? "Publishing..." : isPublished ? "Published" : "Publish"}</span>
+        </button>
+
+        {/* Help Button */}
+        <button
+          type="button"
+          onClick={onHelpClick}
+          className={`p-1.5 rounded-lg transition-colors cursor-pointer hidden lg:inline-flex ${
+            isLight ? "text-slate-500 hover:text-slate-800 hover:bg-slate-100" : "text-slate-400 hover:text-white hover:bg-slate-800"
+          }`}
+          title="Editor shortcuts & help"
+          aria-label="Help and guidance"
+        >
+          <HelpCircle className="h-4 w-4" />
+        </button>
+
+        {/* Inspector Panel Toggle */}
+        <button
+          type="button"
+          onClick={onToggleRight}
+          title={isRightOpen ? "Hide Inspector Panel" : "Show Inspector Panel"}
+          className={`px-2 py-1.5 rounded-lg border transition-all cursor-pointer flex items-center gap-1 whitespace-nowrap shrink-0 ${
+            isRightOpen
+              ? isLight
+                ? "text-indigo-700 bg-indigo-50 border-indigo-200"
+                : "text-indigo-300 bg-indigo-500/20 border-indigo-500/35"
+              : surfaceCls
+          }`}
+          aria-label={isRightOpen ? "Collapse inspector panel" : "Expand inspector panel"}
+        >
+          <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+          <span className="text-xs font-semibold hidden md:inline">Inspector</span>
+        </button>
+      </div>
+    </div>
+  );
+});

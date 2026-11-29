@@ -70,6 +70,8 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
     const [isSectionsLoading, setIsSectionsLoading] = useState(true);
     const [publicNotFound, setPublicNotFound] = useState(false);
     const [saveStatus, setSaveStatus] = useState('saved'); // 'saved' | 'saving' | 'dirty' | 'error'
+    const [saveError, setSaveError] = useState('');
+    const [isPublishing, setIsPublishing] = useState(false);
     const [lastSavedAt, setLastSavedAt] = useState(null);
     const [portfolioMeta, setPortfolioMeta] = useState({
         id: portfolioId || null,
@@ -87,9 +89,11 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
         globalFont: undefined,
         theme: undefined,
         frontpageTemplate: undefined,
+        themeConfig: undefined,
     });
     const pendingPatchTimersRef = useRef({});
     const pendingPatchPayloadsRef = useRef({});
+    const patchRevisionRef = useRef({});
 
     // --- Centralized Backend State (Account & Portfolio Isolated) ---
     const [pages, setPages] = useState(() => {
@@ -146,6 +150,8 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
         if (isPublicPreview) return null;
         try { return localStorage.getItem(`aurabuild_accent_${cacheScope}`) || null; } catch { return null; }
     });
+    const [buttonStyle, setButtonStyle] = useState("rounded"); // rounded | pill | sharp
+    const [sectionSpacing, setSectionSpacing] = useState("normal"); // compact | normal | relaxed
 
     useEffect(() => {
         if (isPublicPreview) return;
@@ -168,12 +174,15 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
         const pid = portfolioMeta?.id || portfolioId;
         const qs = pid ? `?portfolio_id=${pid}` : '';
         setSaveStatus('saving');
+        setSaveError('');
         try {
             const res = await API.patch(`portfolio-settings/${qs}`, {
                 ...patch,
                 ...(pid ? { portfolio_id: pid } : {}),
             });
-            setSaveStatus('saved');
+            if (Object.keys(pendingPatchPayloadsRef.current).length === 0) {
+                setSaveStatus('saved');
+            }
             setLastSavedAt(Date.now());
             if (res.data) {
                 setPortfolioMeta(prev => ({
@@ -191,9 +200,30 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
             return res.data;
         } catch (err) {
             setSaveStatus('error');
+            setSaveError(err.response?.data?.error || 'Failed to sync portfolio settings.');
             throw err;
         }
     }, [isPublicPreview, portfolioMeta?.id, portfolioId]);
+
+    useEffect(() => {
+        const themeCfgPayload = JSON.stringify({
+            baseFontSize: customFontSize || "base",
+            accentColor: customAccentColor || null,
+            buttonStyle: buttonStyle || "rounded",
+            sectionSpacing: sectionSpacing || "normal",
+        });
+        if (!isPublicPreview && hasLoadedInitialSettingsRef.current && syncedSettingsRef.current.themeConfig !== themeCfgPayload) {
+            syncedSettingsRef.current.themeConfig = themeCfgPayload;
+            updatePortfolioSettings({
+                themeConfig: {
+                    baseFontSize: customFontSize || "base",
+                    accentColor: customAccentColor || null,
+                    buttonStyle: buttonStyle || "rounded",
+                    sectionSpacing: sectionSpacing || "normal",
+                },
+            }).catch(() => {});
+        }
+    }, [customFontSize, customAccentColor, buttonStyle, sectionSpacing, isPublicPreview, updatePortfolioSettings]);
 
     useEffect(() => {
         if (globalBg) {
@@ -362,9 +392,10 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
         });
         
         return [...processed].sort((a, b) => {
-            const wA = SECTION_ORDER_WEIGHTS[a.section_type] ?? a.order ?? 100;
-            const wB = SECTION_ORDER_WEIGHTS[b.section_type] ?? b.order ?? 100;
-            return wA - wB;
+            const ordA = typeof a.order === 'number' ? a.order : (SECTION_ORDER_WEIGHTS[a.section_type] ?? 100);
+            const ordB = typeof b.order === 'number' ? b.order : (SECTION_ORDER_WEIGHTS[b.section_type] ?? 100);
+            if (ordA !== ordB) return ordA - ordB;
+            return (Number(a.id) || 0) - (Number(b.id) || 0);
         });
     };
 
@@ -385,6 +416,11 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
                     if (res.data.settings) {
                         setGlobalBg(res.data.settings.globalBg || null);
                         setGlobalFont(res.data.settings.globalFont || 'font-inter');
+                        const tCfg = res.data.settings.themeConfig || {};
+                        if (tCfg.baseFontSize) setCustomFontSize(tCfg.baseFontSize);
+                        if (tCfg.accentColor !== undefined) setCustomAccentColor(tCfg.accentColor || null);
+                        if (tCfg.buttonStyle) setButtonStyle(tCfg.buttonStyle);
+                        if (tCfg.sectionSpacing) setSectionSpacing(tCfg.sectionSpacing);
                         const fpTpl = res.data.settings.frontpageTemplate || 'template1';
                             if (setUserData) {
                                 setUserData(prev => ({
@@ -417,14 +453,26 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
                             const loadedFont = settingsRes.data.globalFont || 'font-inter';
                             const fpTpl = settingsRes.data.frontpageTemplate || 'template1';
                             const loadedTheme = settingsRes.data.theme || userData?.theme;
+                            const loadedCfg = settingsRes.data.themeConfig || {};
+                            const normalizedCfg = {
+                                baseFontSize: loadedCfg.baseFontSize || customFontSize || "base",
+                                accentColor: loadedCfg.accentColor !== undefined ? loadedCfg.accentColor : (customAccentColor || null),
+                                buttonStyle: loadedCfg.buttonStyle || "rounded",
+                                sectionSpacing: loadedCfg.sectionSpacing || "normal",
+                            };
                             syncedSettingsRef.current = {
                                 globalBg: loadedBg || "",
                                 globalFont: loadedFont,
                                 theme: loadedTheme,
                                 frontpageTemplate: fpTpl,
+                                themeConfig: JSON.stringify(normalizedCfg),
                             };
                             setGlobalBg(loadedBg);
                             setGlobalFont(loadedFont);
+                            setCustomFontSize(normalizedCfg.baseFontSize);
+                            setCustomAccentColor(normalizedCfg.accentColor);
+                            setButtonStyle(normalizedCfg.buttonStyle);
+                            setSectionSpacing(normalizedCfg.sectionSpacing);
                             if (setUserData) {
                                 setUserData(prev => ({
                                     ...prev,
@@ -516,43 +564,187 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
 
     // Note: Keep workspace routes clean without leaking secret access codes into browser history.
 
-    // --- BULLETPROOF HISTORY RECORDER ---
-    const commitHistory = (newSections, oldSections) => {
-        const currentSnapshot = fastClone(oldSections); 
+    // --- BULLETPROOF HISTORY RECORDER (Sections + Theme Settings) ---
+    const captureThemeSnapshot = () => ({
+        theme: (userData && userData.theme) || 'modern_glass',
+        globalFont: globalFont || 'font-inter',
+        globalBg: globalBg || null,
+        frontpageTemplate: (userData && userData.frontpageTemplate) || 'template1',
+        customFontSize: customFontSize || 'base',
+        customAccentColor: customAccentColor || null,
+        buttonStyle: buttonStyle || 'rounded',
+        sectionSpacing: sectionSpacing || 'normal',
+    });
+
+    const applyThemeSnapshot = (themeSnap) => {
+        if (!themeSnap) return;
+        if (themeSnap.theme !== undefined && setUserData) {
+            setUserData(prev => ({
+                ...prev,
+                theme: themeSnap.theme,
+                ...(themeSnap.frontpageTemplate ? { frontpageTemplate: themeSnap.frontpageTemplate } : {}),
+            }));
+        }
+        if (themeSnap.globalFont !== undefined) setGlobalFont(themeSnap.globalFont);
+        if (themeSnap.globalBg !== undefined) setGlobalBg(themeSnap.globalBg);
+        if (themeSnap.customFontSize !== undefined) setCustomFontSize(themeSnap.customFontSize);
+        if (themeSnap.customAccentColor !== undefined) setCustomAccentColor(themeSnap.customAccentColor);
+        if (themeSnap.buttonStyle !== undefined) setButtonStyle(themeSnap.buttonStyle);
+        if (themeSnap.sectionSpacing !== undefined) setSectionSpacing(themeSnap.sectionSpacing);
+    };
+
+    const commitHistory = (newSections, oldSections, oldThemeSnapshot = null) => {
+        const snapshot = {
+            sections: fastClone(oldSections),
+            themeSettings: oldThemeSnapshot || captureThemeSnapshot(),
+        };
         setHistory(prev => ({
-            past: [...prev.past, currentSnapshot].slice(-30), 
-            future: [] 
+            past: [...prev.past, snapshot].slice(-30),
+            future: [],
         }));
-        
-        setSections(newSections);
-        setPages(prevPages => prevPages.map(p => p.name === activePage ? { ...p, sections: newSections } : p));
+
+        if (newSections) {
+            setSections(newSections);
+            setPages(prevPages => prevPages.map(p => (p.name === activePage ? { ...p, sections: newSections } : p)));
+        }
+    };
+
+    const recordThemeHistory = (nextPatch = {}) => {
+        const prevSnap = captureThemeSnapshot();
+        commitHistory(null, sectionsRef.current, prevSnap);
+        applyThemeSnapshot(nextPatch);
+    };
+
+    const syncHistoryDeltaToBackend = async (prevList, nextList) => {
+        if (isPublicPreview) return;
+        const activePageObj = pages.find(p => p.name === activePage);
+        const pageId = activePageObj && /^\d+$/.test(String(activePageObj.id)) ? activePageObj.id : null;
+        const prevMap = new Map((prevList || []).map(s => [String(s.id), s]));
+        const nextMap = new Map((nextList || []).map(s => [String(s.id), s]));
+
+        // Cancel pending debounce timers since history state supersedes them
+        Object.keys(pendingPatchTimersRef.current).forEach((secId) => {
+            clearTimeout(pendingPatchTimersRef.current[secId]);
+            delete pendingPatchTimersRef.current[secId];
+            delete pendingPatchPayloadsRef.current[secId];
+        });
+
+        setSaveStatus('saving');
+        setSaveError('');
+        let resolvedNext = [...(nextList || [])];
+        let hadError = false;
+
+        try {
+            // 1. Delete sections that were in prevList but removed in nextList
+            for (const prevSec of (prevList || [])) {
+                const sid = String(prevSec.id);
+                if (!nextMap.has(sid) && /^\d+$/.test(sid)) {
+                    await API.delete(`sections/${sid}/`);
+                }
+            }
+
+            // 2. Re-create missing deleted sections or patch modified sections
+            for (let i = 0; i < resolvedNext.length; i++) {
+                const nextSec = resolvedNext[i];
+                const sid = String(nextSec.id);
+                const prevSec = prevMap.get(sid);
+                if (!prevSec && pageId) {
+                    const createRes = await API.post('sections/', {
+                        page_id: pageId,
+                        page: pageId,
+                        section_type: nextSec.section_type,
+                        order: i,
+                        content_data: nextSec.content_data || {},
+                    });
+                    if (createRes?.data?.id) {
+                        const created = createRes.data;
+                        const oldId = nextSec.id;
+                        resolvedNext[i] = created;
+                        setSections(curr => curr.map(s => (String(s.id) === String(oldId) ? created : s)));
+                        setPages(curr => curr.map(p => (
+                            p.name === activePage
+                                ? { ...p, sections: (p.sections || []).map(s => (String(s.id) === String(oldId) ? created : s)) }
+                                : p
+                        )));
+                    }
+                } else if (prevSec && /^\d+$/.test(sid)) {
+                    if (JSON.stringify(prevSec.content_data) !== JSON.stringify(nextSec.content_data)) {
+                        await API.patch(`sections/${sid}/`, { content_data: nextSec.content_data });
+                    }
+                }
+            }
+
+            // 3. Persist ordering if all sections have numeric IDs
+            if (pageId && resolvedNext.length > 0 && resolvedNext.every(s => /^\d+$/.test(String(s.id)))) {
+                const prevOrder = (prevList || []).map(s => String(s.id)).join(',');
+                const nextOrder = resolvedNext.map(s => String(s.id)).join(',');
+                if (prevOrder !== nextOrder) {
+                    await API.post('sections/reorder/', {
+                        page_id: pageId,
+                        ordered_ids: resolvedNext.map(s => Number(s.id)),
+                    });
+                }
+            }
+        } catch (err) {
+            hadError = true;
+            setSaveStatus('error');
+            setSaveError(err.response?.data?.error || 'Undo/Redo failed to sync to backend.');
+        }
+
+        if (!hadError) {
+            setSaveStatus('saved');
+            setLastSavedAt(Date.now());
+        }
     };
 
     const handleUndo = () => {
         if (history.past.length === 0) return;
-        const previous = history.past[history.past.length - 1];
+        const rawEntry = history.past[history.past.length - 1];
+        const prevSections = Array.isArray(rawEntry) ? rawEntry : (rawEntry.sections || []);
+        const prevTheme = Array.isArray(rawEntry) ? null : rawEntry.themeSettings;
+
         const newPast = history.past.slice(0, -1);
-        const currentSnapshot = fastClone(sectionsRef.current);
+        const currentSections = fastClone(sectionsRef.current);
+        const currentSnapshot = {
+            sections: currentSections,
+            themeSettings: captureThemeSnapshot(),
+        };
+
         setHistory({ past: newPast, future: [currentSnapshot, ...history.future] });
-        setSections(previous);
-        setPages(prev => prev.map(p => p.name === activePage ? { ...p, sections: previous } : p));
+        sectionsRef.current = prevSections;
+        setSections(prevSections);
+        setPages(prev => prev.map(p => (p.name === activePage ? { ...p, sections: prevSections } : p)));
+        if (prevTheme) applyThemeSnapshot(prevTheme);
+        syncHistoryDeltaToBackend(currentSections, prevSections);
         setTerminalLogs(prev => [...prev, { type: "system", text: `[SYSTEM] Action undone.` }]);
     };
 
     const handleRedo = () => {
         if (history.future.length === 0) return;
-        const next = history.future[0];
+        const rawEntry = history.future[0];
+        const nextSections = Array.isArray(rawEntry) ? rawEntry : (rawEntry.sections || []);
+        const nextTheme = Array.isArray(rawEntry) ? null : rawEntry.themeSettings;
+
         const newFuture = history.future.slice(1);
-        const currentSnapshot = fastClone(sectionsRef.current);
+        const currentSections = fastClone(sectionsRef.current);
+        const currentSnapshot = {
+            sections: currentSections,
+            themeSettings: captureThemeSnapshot(),
+        };
+
         setHistory({ past: [...history.past, currentSnapshot], future: newFuture });
-        setSections(next);
-        setPages(prev => prev.map(p => p.name === activePage ? { ...p, sections: next } : p));
+        sectionsRef.current = nextSections;
+        setSections(nextSections);
+        setPages(prev => prev.map(p => (p.name === activePage ? { ...p, sections: nextSections } : p)));
+        if (nextTheme) applyThemeSnapshot(nextTheme);
+        syncHistoryDeltaToBackend(currentSections, nextSections);
         setTerminalLogs(prev => [...prev, { type: "system", text: `[SYSTEM] Action redone.` }]);
     };
 
     // --- Backend-Synced Data Handlers ---
     const handleAddPage = async (pageName = "New Page") => {
         setSaveStatus('saving');
+        setSaveError('');
         try {
             const pid = portfolioMeta?.id || portfolioId;
             const res = await API.post('pages/create/', {
@@ -564,8 +756,9 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
             setSaveStatus('saved');
             setLastSavedAt(Date.now());
             setTerminalLogs(prev => [...prev, { type: "system", text: `[SYSTEM] Created new backend page: ${res.data.name}` }]);
-        } catch {
+        } catch (err) {
             setSaveStatus('error');
+            setSaveError(err.response?.data?.error || 'Failed to create page.');
             setTerminalLogs(prev => [...prev, { type: "error", text: `[ERROR] Failed to create page.` }]);
         }
     };
@@ -575,6 +768,7 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
         if (!pageId || !cleanName) return;
         const target = pages.find(p => p.id === pageId);
         setSaveStatus('saving');
+        setSaveError('');
         try {
             const res = await API.patch(`pages/${pageId}/`, { name: cleanName });
             const resolvedName = res.data.name || cleanName;
@@ -588,6 +782,7 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
             notify(`Renamed page to "${resolvedName}".`, 'success');
         } catch (err) {
             setSaveStatus('error');
+            setSaveError(err.response?.data?.error || 'Failed to rename page.');
             notify(err.response?.data?.error || 'Failed to rename page.', 'error');
         }
     };
@@ -598,6 +793,7 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
             return;
         }
         setSaveStatus('saving');
+        setSaveError('');
         try {
             if (pageId) await API.delete(`pages/${pageId}/`);
             const newPages = pages.filter(p => p.id !== pageId);
@@ -606,8 +802,9 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
             setSaveStatus('saved');
             setLastSavedAt(Date.now());
             setTerminalLogs(prev => [...prev, { type: "system", text: `[SYSTEM] Deleted page: ${pageNameToDelete}` }]);
-        } catch {
+        } catch (err) {
             setSaveStatus('error');
+            setSaveError(err.response?.data?.error || 'Failed to delete page.');
             setTerminalLogs(prev => [...prev, { type: "error", text: `[ERROR] Failed to delete page on server.` }]);
         }
     };
@@ -616,28 +813,46 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
         const timers = pendingPatchTimersRef.current;
         const payloads = pendingPatchPayloadsRef.current;
         const keys = Object.keys(payloads);
-        if (keys.length === 0) return;
+        if (keys.length === 0) return true;
         setSaveStatus('saving');
+        setSaveError('');
         for (const secId of keys) {
             if (timers[secId]) {
                 clearTimeout(timers[secId]);
                 delete timers[secId];
             }
             const contentData = payloads[secId];
-            delete payloads[secId];
+            const revAtStart = patchRevisionRef.current[secId] || 0;
             try {
                 await API.patch(`sections/${secId}/`, { content_data: contentData });
-            } catch {
+                if ((patchRevisionRef.current[secId] || 0) === revAtStart) {
+                    delete payloads[secId];
+                }
+            } catch (err) {
                 setSaveStatus('error');
-                return;
+                setSaveError(err.response?.data?.error || `Failed to save section #${secId}.`);
+                return false;
             }
         }
-        setSaveStatus('saved');
-        setLastSavedAt(Date.now());
+        if (Object.keys(pendingPatchPayloadsRef.current).length === 0) {
+            setSaveStatus('saved');
+            setLastSavedAt(Date.now());
+        }
+        return true;
     };
 
-    const handleUpdateSectionContent = (sectionId, key, value) => {
+    const handleUpdateSectionContent = (sectionId, key, value, options = {}) => {
         const currentSections = sectionsRef.current;
+        const targetOriginal = currentSections.find(s => String(s.id) === String(sectionId));
+        if (!targetOriginal) return;
+
+        // Guard against accidental edits to locked sections unless explicitly modifying lock/unlock metadata
+        const isLocked = Boolean(targetOriginal.content_data?._editor?.locked);
+        if (isLocked && !options.allowLocked) {
+            notify("Section is locked. Unlock it to make changes.", "info");
+            return;
+        }
+
         const patch = (typeof key === 'object' && key !== null) ? key : { [key]: value };
         const newSections = currentSections.map(sec => {
             if (String(sec.id) === String(sectionId)) {
@@ -645,7 +860,7 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
             }
             return sec;
         });
-        
+
         sectionsRef.current = newSections;
         commitHistory(newSections, currentSections);
 
@@ -653,23 +868,33 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
         if (isNumericId && !isPublicPreview) {
             const targetSec = newSections.find(s => String(s.id) === String(sectionId));
             if (targetSec) {
+                const nextRev = (patchRevisionRef.current[sectionId] || 0) + 1;
+                patchRevisionRef.current[sectionId] = nextRev;
                 setSaveStatus('dirty');
+                setSaveError('');
                 pendingPatchPayloadsRef.current[sectionId] = targetSec.content_data;
                 if (pendingPatchTimersRef.current[sectionId]) {
                     clearTimeout(pendingPatchTimersRef.current[sectionId]);
                 }
                 pendingPatchTimersRef.current[sectionId] = setTimeout(async () => {
                     const latestData = pendingPatchPayloadsRef.current[sectionId];
+                    const revAtFire = patchRevisionRef.current[sectionId];
                     delete pendingPatchTimersRef.current[sectionId];
-                    delete pendingPatchPayloadsRef.current[sectionId];
                     if (!latestData) return;
                     setSaveStatus('saving');
                     try {
                         await API.patch(`sections/${sectionId}/`, { content_data: latestData });
-                        setSaveStatus('saved');
-                        setLastSavedAt(Date.now());
-                    } catch {
+                        // Only clear dirty payload & mark saved if no newer edit landed in-flight
+                        if (patchRevisionRef.current[sectionId] === revAtFire) {
+                            delete pendingPatchPayloadsRef.current[sectionId];
+                            if (Object.keys(pendingPatchPayloadsRef.current).length === 0) {
+                                setSaveStatus('saved');
+                                setLastSavedAt(Date.now());
+                            }
+                        }
+                    } catch (err) {
                         setSaveStatus('error');
+                        setSaveError(err.response?.data?.error || `Autosave failed for section #${sectionId}`);
                         setTerminalLogs(prev => [...prev, { type: "error", text: `[ERROR] Autosave failed for section #${sectionId}` }]);
                     }
                 }, 450);
@@ -677,53 +902,127 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
         }
     };
 
+    const handleUpdateSectionEditorMeta = (sectionId, patchOrSection, nestedPatch = null) => {
+        const target = sectionsRef.current.find(s => String(s.id) === String(sectionId));
+        if (!target) return;
+        const currentMeta = target.content_data?._editor || {};
+        const allowLocked =
+            (typeof patchOrSection === 'object' && 'locked' in patchOrSection) ||
+            patchOrSection === 'locked';
+
+        let nextMeta;
+        if (typeof patchOrSection === 'string' && nestedPatch && typeof nestedPatch === 'object') {
+            nextMeta = {
+                ...currentMeta,
+                [patchOrSection]: {
+                    ...(currentMeta[patchOrSection] || {}),
+                    ...nestedPatch,
+                },
+            };
+        } else if (typeof patchOrSection === 'object' && patchOrSection !== null) {
+            nextMeta = {
+                ...currentMeta,
+                ...patchOrSection,
+            };
+        } else {
+            return;
+        }
+
+        handleUpdateSectionContent(sectionId, '_editor', nextMeta, { allowLocked });
+    };
+
+    const handleToggleSectionHidden = (sectionId) => {
+        const target = sectionsRef.current.find(s => String(s.id) === String(sectionId));
+        if (!target) return;
+        const nextHidden = !target.content_data?._editor?.hidden;
+        handleUpdateSectionEditorMeta(sectionId, { hidden: nextHidden });
+        notify(nextHidden ? "Section hidden from live preview." : "Section visible on live preview.", "info");
+    };
+
+    const handleToggleSectionLocked = (sectionId) => {
+        const target = sectionsRef.current.find(s => String(s.id) === String(sectionId));
+        if (!target) return;
+        const nextLocked = !target.content_data?._editor?.locked;
+        handleUpdateSectionEditorMeta(sectionId, { locked: nextLocked });
+        notify(nextLocked ? "Section locked against accidental edits." : "Section unlocked.", "info");
+    };
+
+    const handleRenameSection = (sectionId, customLabel) => {
+        handleUpdateSectionEditorMeta(sectionId, { customLabel: String(customLabel || '').trim().slice(0, 60) });
+    };
+
     const handleDropSection = async (activeId, overId) => {
         const currentSections = sectionsRef.current;
         const oldIndex = currentSections.findIndex(s => String(s.id) === String(activeId));
         const newIndex = currentSections.findIndex(s => String(s.id) === String(overId));
-        if (oldIndex === -1 || newIndex === -1) return;
+        if (oldIndex === -1 || newIndex === -1 || oldIndex === newIndex) return;
 
-        const newSections = [...currentSections];
-        const [moved] = newSections.splice(oldIndex, 1);
-        newSections.splice(newIndex, 0, moved);
-        
+        if (currentSections[oldIndex]?.content_data?._editor?.locked) {
+            notify("Locked sections cannot be reordered until unlocked.", "info");
+            return;
+        }
+
+        const reordered = [...currentSections];
+        const [moved] = reordered.splice(oldIndex, 1);
+        reordered.splice(newIndex, 0, moved);
+        const newSections = reordered.map((sec, idx) => ({ ...sec, order: idx }));
+
         sectionsRef.current = newSections;
-        commitHistory(newSections, currentSections); 
+        commitHistory(newSections, currentSections);
 
-        try {
-            const activePageObj = pages.find(p => p.name === activePage);
-            if (activePageObj) {
+        const activePageObj = pages.find(p => p.name === activePage);
+        if (!isPublicPreview && activePageObj && /^\d+$/.test(String(activePageObj.id)) && newSections.every(s => /^\d+$/.test(String(s.id)))) {
+            setSaveStatus('saving');
+            setSaveError('');
+            try {
                 await API.post('sections/reorder/', {
                     page_id: activePageObj.id,
-                    ordered_ids: newSections.map(s => s.id)
+                    ordered_ids: newSections.map(s => Number(s.id)),
                 });
+                setSaveStatus('saved');
+                setLastSavedAt(Date.now());
+            } catch (err) {
+                setSaveStatus('error');
+                setSaveError(err.response?.data?.error || 'Layout reorder failed to save.');
+                setTerminalLogs(prev => [...prev, { type: "error", text: `[ERROR] Layout reorder failed to save to database.` }]);
             }
-        } catch {
-            setTerminalLogs(prev => [...prev, { type: "error", text: `[ERROR] Layout reorder failed to save to database.` }]);
         }
     };
 
-    const handleAddManualSection = async (type) => {
+    const handleMoveSection = (sectionId, direction) => {
+        const currentSections = sectionsRef.current;
+        const idx = currentSections.findIndex(s => String(s.id) === String(sectionId));
+        if (idx === -1) return;
+        const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+        if (targetIdx < 0 || targetIdx >= currentSections.length) return;
+        handleDropSection(sectionId, currentSections[targetIdx].id);
+    };
+
+    const handleAddManualSection = async (type, insertAfterIndex = null) => {
         const tempId = `sec-${Date.now()}`;
-        const defaultContent = DEFAULT_BLOCK_DATA[type] || {};
-        const newSection = { id: tempId, section_type: type, content_data: defaultContent };
+        const defaultContent = fastClone(DEFAULT_BLOCK_DATA[type] || {});
         const currentSections = sectionsRef.current;
 
-        const targetWeight = SECTION_ORDER_WEIGHTS[type] || 999;
         let insertIndex = currentSections.length;
-        for (let i = 0; i < currentSections.length; i++) {
-            const currentWeight = SECTION_ORDER_WEIGHTS[currentSections[i].section_type] || 999;
-            if (targetWeight < currentWeight) {
-                insertIndex = i;
-                break;
+        if (typeof insertAfterIndex === 'number' && insertAfterIndex >= -1 && insertAfterIndex < currentSections.length) {
+            insertIndex = insertAfterIndex + 1;
+        } else {
+            const targetWeight = SECTION_ORDER_WEIGHTS[type] || 999;
+            for (let i = 0; i < currentSections.length; i++) {
+                const currentWeight = SECTION_ORDER_WEIGHTS[currentSections[i].section_type] || 999;
+                if (targetWeight < currentWeight) {
+                    insertIndex = i;
+                    break;
+                }
             }
         }
 
+        const newSection = { id: tempId, section_type: type, order: insertIndex, content_data: defaultContent };
         const newSections = [
             ...currentSections.slice(0, insertIndex),
             newSection,
-            ...currentSections.slice(insertIndex)
-        ];
+            ...currentSections.slice(insertIndex),
+        ].map((sec, idx) => ({ ...sec, order: idx }));
 
         sectionsRef.current = newSections;
         commitHistory(newSections, currentSections);
@@ -731,6 +1030,7 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
         const activePageObj = pages.find(p => p.name === activePage);
         if (!isPublicPreview && activePageObj && /^\d+$/.test(String(activePageObj.id))) {
             setSaveStatus('saving');
+            setSaveError('');
             try {
                 const res = await API.post('sections/', {
                     page_id: activePageObj.id,
@@ -740,67 +1040,99 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
                     content_data: defaultContent,
                 });
                 const savedSec = res.data;
-                setSections(prev => prev.map(s => (s.id === tempId ? savedSec : s)));
+                setSections(prev => {
+                    const updated = prev.map(s => (s.id === tempId ? { ...savedSec, order: s.order ?? savedSec.order } : s));
+                    sectionsRef.current = updated;
+                    return updated;
+                });
                 setPages(prevPages => prevPages.map(p => (
                     p.name === activePage
                         ? { ...p, sections: (p.sections || []).map(s => (s.id === tempId ? savedSec : s)) }
                         : p
                 )));
+                // Persist exact sequential order across existing numeric sections
+                const withSaved = newSections.map(s => (s.id === tempId ? savedSec : s));
+                if (withSaved.every(s => /^\d+$/.test(String(s.id)))) {
+                    await API.post('sections/reorder/', {
+                        page_id: activePageObj.id,
+                        ordered_ids: withSaved.map(s => Number(s.id)),
+                    }).catch(() => {});
+                }
                 setSaveStatus('saved');
                 setLastSavedAt(Date.now());
                 setTerminalLogs(prev => [...prev, { type: "success", text: `[SUCCESS] Added ${type} section and saved to database.` }]);
-                return;
-            } catch {
+                return savedSec.id;
+            } catch (err) {
                 setSaveStatus('error');
+                setSaveError(err.response?.data?.error || 'Failed to add section.');
             }
         }
         setTerminalLogs(prev => [...prev, { type: "success", text: `[SUCCESS] Added ${type} block to canvas.` }]);
+        return tempId;
     };
 
     const handleDeleteSection = async (sectionId) => {
         const currentSections = sectionsRef.current;
-        const newSections = currentSections.filter(s => String(s.id) !== String(sectionId));
-        
+        const target = currentSections.find(s => String(s.id) === String(sectionId));
+        if (target?.content_data?._editor?.locked) {
+            notify("Unlock this section before deleting it.", "info");
+            return false;
+        }
+        const newSections = currentSections
+            .filter(s => String(s.id) !== String(sectionId))
+            .map((s, idx) => ({ ...s, order: idx }));
+
         sectionsRef.current = newSections;
         commitHistory(newSections, currentSections);
-        
+
         const isNumericId = /^\d+$/.test(String(sectionId));
         if (isNumericId && !isPublicPreview) {
             setSaveStatus('saving');
+            setSaveError('');
             try {
                 await API.delete(`sections/${sectionId}/`);
                 setSaveStatus('saved');
                 setLastSavedAt(Date.now());
                 setTerminalLogs(prev => [...prev, { type: "system", text: `[SYSTEM] Deleted section from database.` }]);
-            } catch {
+            } catch (err) {
                 setSaveStatus('error');
+                setSaveError(err.response?.data?.error || 'Failed to delete section.');
                 setTerminalLogs(prev => [...prev, { type: "error", text: `[ERROR] Failed to delete section from database.` }]);
             }
         } else {
             setTerminalLogs(prev => [...prev, { type: "system", text: `[SYSTEM] Deleted local section.` }]);
         }
+        return true;
     };
 
     const handleDuplicateSection = async (sectionId) => {
         const currentSections = sectionsRef.current;
         const sectionIndex = currentSections.findIndex(s => String(s.id) === String(sectionId));
-        if (sectionIndex === -1) return;
+        if (sectionIndex === -1) return null;
 
         const originalSection = currentSections[sectionIndex];
         const tempId = `sec-dup-${Date.now()}`;
         const clonedData = JSON.parse(JSON.stringify(originalSection.content_data || {}));
+        if (clonedData._editor) {
+            clonedData._editor = {
+                ...clonedData._editor,
+                locked: false,
+                customLabel: clonedData._editor.customLabel ? `${clonedData._editor.customLabel} Copy` : '',
+            };
+        }
 
         const clonedSection = {
             id: tempId,
             section_type: originalSection.section_type,
-            content_data: clonedData
+            order: sectionIndex + 1,
+            content_data: clonedData,
         };
 
         const newSections = [
             ...currentSections.slice(0, sectionIndex + 1),
             clonedSection,
-            ...currentSections.slice(sectionIndex + 1)
-        ];
+            ...currentSections.slice(sectionIndex + 1),
+        ].map((sec, idx) => ({ ...sec, order: idx }));
 
         sectionsRef.current = newSections;
         commitHistory(newSections, currentSections);
@@ -808,32 +1140,55 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
         const isNumericId = /^\d+$/.test(String(sectionId));
         if (!isPublicPreview) {
             setSaveStatus('saving');
+            setSaveError('');
             try {
                 let res;
+                const activePageObj = pages.find(p => p.name === activePage);
                 if (isNumericId) {
                     res = await API.post(`sections/${sectionId}/duplicate/`);
-                } else {
-                    const activePageObj = pages.find(p => p.name === activePage);
-                    if (activePageObj && /^\d+$/.test(String(activePageObj.id))) {
-                        res = await API.post('sections/', {
-                            page_id: activePageObj.id,
-                            page: activePageObj.id,
-                            section_type: originalSection.section_type,
-                            order: sectionIndex + 1,
-                            content_data: clonedData,
-                        });
-                    }
+                } else if (activePageObj && /^\d+$/.test(String(activePageObj.id))) {
+                    res = await API.post('sections/', {
+                        page_id: activePageObj.id,
+                        page: activePageObj.id,
+                        section_type: originalSection.section_type,
+                        order: sectionIndex + 1,
+                        content_data: clonedData,
+                    });
                 }
-                if (res?.data?.id) {
-                    setSections(prev => prev.map(s => (s.id === tempId ? res.data : s)));
+                const savedClone = res?.data?.section || (res?.data?.id ? res.data : null);
+                if (savedClone?.id) {
+                    setSections(prev => {
+                        const updated = prev.map(s => (s.id === tempId ? { ...savedClone, content_data: clonedData } : s));
+                        sectionsRef.current = updated;
+                        return updated;
+                    });
+                    setPages(prevPages => prevPages.map(p => (
+                        p.name === activePage
+                            ? { ...p, sections: (p.sections || []).map(s => (s.id === tempId ? { ...savedClone, content_data: clonedData } : s)) }
+                            : p
+                    )));
+                    if (clonedData._editor) {
+                        await API.patch(`sections/${savedClone.id}/`, { content_data: clonedData }).catch(() => {});
+                    }
+                    const withRealIds = newSections.map(s => (s.id === tempId ? savedClone : s));
+                    if (activePageObj && /^\d+$/.test(String(activePageObj.id)) && withRealIds.every(s => /^\d+$/.test(String(s.id)))) {
+                        await API.post('sections/reorder/', {
+                            page_id: activePageObj.id,
+                            ordered_ids: withRealIds.map(s => Number(s.id)),
+                        }).catch(() => {});
+                    }
                     setSaveStatus('saved');
                     setLastSavedAt(Date.now());
+                    setTerminalLogs(prev => [...prev, { type: "system", text: `[SYSTEM] Duplicated section block.` }]);
+                    return savedClone.id;
                 }
-            } catch {
+            } catch (err) {
                 setSaveStatus('error');
+                setSaveError(err.response?.data?.error || 'Failed to duplicate section.');
             }
         }
         setTerminalLogs(prev => [...prev, { type: "system", text: `[SYSTEM] Duplicated section block.` }]);
+        return tempId;
     };
 
     const handleResumeParsed = (resData) => {
@@ -912,10 +1267,15 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
     };
 
     const triggerDeployment = async () => {
-        await flushPendingSaves();
+        const flushed = await flushPendingSaves();
+        if (flushed === false) {
+            notify("Please resolve unsaved section errors before publishing.", "error");
+            return;
+        }
         const pid = portfolioMeta?.id || portfolioId;
         const qs = pid ? `?portfolio_id=${pid}` : '';
 
+        setIsPublishing(true);
         setSaveStatus('saving');
         setTerminalLogs(prev => [...prev, { type: "system", text: `[SYSTEM] Syncing settings and publishing portfolio...` }]);
         notify("Publishing your portfolio...", "info");
@@ -927,6 +1287,12 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
                 globalBg: globalBg || "",
                 ...(globalFont ? { globalFont } : {}),
                 ...(userData?.frontpageTemplate ? { frontpageTemplate: userData.frontpageTemplate } : {}),
+                themeConfig: {
+                    baseFontSize: customFontSize || "base",
+                    accentColor: customAccentColor || null,
+                    buttonStyle: buttonStyle || "rounded",
+                    sectionSpacing: sectionSpacing || "normal",
+                },
             });
 
             const ownerHandle = (userData?.email?.split('@')?.[0] || userData?.name || "developer").toLowerCase().replace(/[^a-z0-9._-]/g, '');
@@ -968,6 +1334,8 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
             const msg = err.response?.data?.error || "Failed to publish portfolio. Please check your connection.";
             setTerminalLogs(prev => [...prev, { type: "error", text: `[ERROR] ${msg}` }]);
             notify(msg, "error");
+        } finally {
+            setIsPublishing(false);
         }
     };
 
@@ -1022,17 +1390,27 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
         setCustomFontSize,
         customAccentColor,
         setCustomAccentColor,
+        buttonStyle,
+        setButtonStyle,
+        sectionSpacing,
+        setSectionSpacing,
         terminalLogs,
         setTerminalLogs,
         history,
+        recordThemeHistory,
         handleUndo,
         handleRedo,
         handleAddPage,
         handleRenamePage,
         handleDeletePage,
         handleUpdateSectionContent,
+        handleUpdateSectionEditorMeta,
+        handleToggleSectionHidden,
+        handleToggleSectionLocked,
+        handleRenameSection,
         flushPendingSaves,
         handleDropSection,
+        handleMoveSection,
         handleAddManualSection,
         handleDeleteSection,
         handleDuplicateSection,
@@ -1048,6 +1426,8 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
         isSectionsLoading,
         publicNotFound,
         saveStatus,
+        saveError,
+        isPublishing,
         lastSavedAt,
         portfolioMeta,
         setPortfolioMeta,

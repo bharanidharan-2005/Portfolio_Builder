@@ -34,6 +34,7 @@ class PortfolioSerializer(serializers.ModelSerializer):
             'global_bg_image',
             'global_font',
             'frontpage_template',
+            'theme_config',
             'is_published',
             'is_active',
             'seo_title',

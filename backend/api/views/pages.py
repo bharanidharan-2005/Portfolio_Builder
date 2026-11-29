@@ -445,6 +445,7 @@ class PortfolioSettingsAPIView(APIView):
             'theme': portfolio.global_theme,
             'globalFont': portfolio.global_font,
             'frontpageTemplate': getattr(portfolio, 'frontpage_template', 'template1') or 'template1',
+            'themeConfig': getattr(portfolio, 'theme_config', None) or {},
             'isPublished': portfolio.is_published,
             'seoTitle': portfolio.seo_title,
             'seoDescription': portfolio.seo_description,
@@ -468,6 +469,13 @@ class PortfolioSettingsAPIView(APIView):
             portfolio.global_font = str(data['globalFont'])[:50]
         if 'frontpageTemplate' in data:
             portfolio.frontpage_template = str(data['frontpageTemplate'])[:50]
+        if 'themeConfig' in data and isinstance(data['themeConfig'], dict):
+            allowed_keys = {'baseFontSize', 'accentColor', 'buttonStyle', 'sectionSpacing'}
+            clean_cfg = dict(portfolio.theme_config or {})
+            for k, v in data['themeConfig'].items():
+                if k in allowed_keys:
+                    clean_cfg[k] = v
+            portfolio.theme_config = clean_cfg
         if 'isPublished' in data:
             portfolio.is_published = _parse_bool(data['isPublished'])
         if 'seoTitle' in data:

@@ -13,6 +13,15 @@ import {
   DEFAULT_BLOCK_DATA,
   getRoleImage,
 } from "../src/utils/constants.js";
+import {
+  SECTION_CATEGORIES,
+  getSectionEditorMeta,
+  getSectionDisplayName,
+  buildResponsiveVisibilityClasses,
+  getDeviceHiddenSummary,
+  buildSectionStyleClasses,
+  buildGridColumnsClass,
+} from "../src/utils/editorConfig.js";
 import { PORTFOLIO_THEMES, PORTFOLIO_FONTS } from "../src/canvas/themes.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -170,4 +179,54 @@ test("Admin Console route and real Admin API integrations are wired with staff g
   assert.ok(indexCss.includes(".theme-light .bg-\\[\\#0f1118\\]"), "Light mode must remap auth modal card background");
   assert.ok(indexCss.includes(".theme-light .bg-\\[\\#0B0C10\\]"), "Light mode must remap auth modal input background");
 });
+
+test("editorConfig utilities handle section categories, metadata, visibility, and styling", () => {
+  const allTypes = SECTION_CATEGORIES.flatMap((c) => c.items.map((i) => i.type));
+  assert.ok(allTypes.includes("hero") && allTypes.includes("projects_grid") && allTypes.includes("contact"));
+  assert.equal(new Set(allTypes).size, allTypes.length, "Category items must not contain duplicates");
+
+  const meta = getSectionEditorMeta({
+    section_type: "hero",
+    content_data: {
+      heading: "Jane",
+      _editor: {
+        customLabel: "Main Intro",
+        hidden: true,
+        locked: true,
+        responsive: { hideMobile: true, hideTablet: false, hideDesktop: false },
+        design: { radius: "3xl", shadow: "lg" },
+      },
+    },
+  });
+  assert.equal(meta.hidden, true);
+  assert.equal(meta.locked, true);
+  assert.equal(getSectionDisplayName({ section_type: "hero", content_data: { _editor: meta } }), "Main Intro");
+  assert.deepEqual(getDeviceHiddenSummary(meta.responsive), ["Mobile"]);
+  assert.equal(buildResponsiveVisibilityClasses(meta.responsive, false), "");
+  assert.ok(buildResponsiveVisibilityClasses(meta.responsive, true).includes("hidden md:block"));
+  assert.ok(buildSectionStyleClasses(meta).includes("rounded-3xl"));
+  assert.equal(buildGridColumnsClass(3), "grid-cols-1 md:grid-cols-2 lg:grid-cols-3");
+});
+
+test("Visual Studio editor upgrades preserve single renderer, Escape cancel, undo sync, and 5 inspector tabs", () => {
+  const editableSrc = fs.readFileSync(path.join(FRONTEND_ROOT, "src/canvas/EditableText.jsx"), "utf8");
+  assert.ok(editableSrc.includes("cancelEdit"), "EditableText must define cancelEdit to revert on Escape");
+  assert.ok(editableSrc.includes("disabled"), "EditableText must respect locked section disabled prop");
+
+  const workspaceSrc = fs.readFileSync(path.join(FRONTEND_ROOT, "src/context/WorkspaceContext.jsx"), "utf8");
+  assert.ok(workspaceSrc.includes("syncHistoryDeltaToBackend"), "Undo/Redo must sync persisted deltas to backend");
+  assert.ok(workspaceSrc.includes("res?.data?.section"), "Duplicate must read serialized section object from response");
+  assert.ok(workspaceSrc.includes("themeConfig"), "WorkspaceContext must persist themeConfig settings");
+
+  const topNavSrc = fs.readFileSync(path.join(FRONTEND_ROOT, "src/components/layout/TopNav.jsx"), "utf8");
+  for (const prop of ["canvasViewport", "onZoomIn", "onZoomOut", "onZoomFit", "onToggleFullscreen", "isPublishing"]) {
+    assert.ok(topNavSrc.includes(prop), `TopNav missing studio toolbar control: ${prop}`);
+  }
+
+  const rightSidebarSrc = fs.readFileSync(path.join(FRONTEND_ROOT, "src/components/layout/RightSidebar.jsx"), "utf8");
+  for (const tab of ['id: "content"', 'id: "design"', 'id: "layout"', 'id: "responsive"', 'id: "ai"']) {
+    assert.ok(rightSidebarSrc.includes(tab), `RightSidebar missing contextual inspector tab: ${tab}`);
+  }
+});
+
 

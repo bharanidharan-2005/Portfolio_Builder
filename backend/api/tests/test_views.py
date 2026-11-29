@@ -841,6 +841,122 @@ class AdminDashboardAndTrackingTests(TestCase):
         self.assertTrue(created_admin.check_password('EnvStrongPassword99!'))
 
 
+class PortfolioEditorSettingsAndMetaTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(
+            username='studioowner',
+            email='studioowner@example.com',
+            password='StudioPassword123!',
+        )
+        self.portfolio = Portfolio.objects.create(
+            owner=self.owner,
+            owner_name='Studio Owner',
+            title='Studio Portfolio',
+            slug='studio-portfolio',
+            is_published=True,
+            is_active=True,
+        )
+        self.page = PortfolioPage.objects.create(portfolio=self.portfolio, name='Home', order=0)
+        self.hero = PortfolioSection.objects.create(
+            page=self.page,
+            section_type='hero',
+            order=0,
+            content_data={'heading': 'Studio Owner'},
+        )
+        self.about = PortfolioSection.objects.create(
+            page=self.page,
+            section_type='about',
+            order=1,
+            content_data={'bio': 'Backend & UI engineer.'},
+        )
+
+    def test_theme_config_persists_and_public_portfolio_returns_it(self):
+        headers = auth_client(self.client, self.owner)
+        res = self.client.patch(
+            reverse('portfolio-settings'),
+            {
+                'title': 'Updated Studio Title',
+                'theme': 'developer_pro',
+                'themeConfig': {
+                    'baseFontSize': 'lg',
+                    'accentColor': '#10b981',
+                    'buttonStyle': 'pill',
+                    'sectionSpacing': 'relaxed',
+                },
+            },
+            content_type='application/json',
+            **headers,
+        )
+        self.assertEqual(res.status_code, 200)
+        self.portfolio.refresh_from_db()
+        self.assertEqual(self.portfolio.title, 'Updated Studio Title')
+        self.assertEqual(self.portfolio.theme_config['buttonStyle'], 'pill')
+        self.assertEqual(self.portfolio.theme_config['accentColor'], '#10b981')
+
+        pub = self.client.get(reverse('public-portfolio', args=[self.owner.username]))
+        self.assertEqual(pub.status_code, 200)
+        pub_data = pub.json()
+        self.assertEqual(pub_data['settings']['themeConfig']['sectionSpacing'], 'relaxed')
+        self.assertEqual(pub_data['title'], 'Updated Studio Title')
+
+    def test_editor_meta_validation_duplicate_and_reorder(self):
+        headers = auth_client(self.client, self.owner)
+        bad = self.client.patch(
+            reverse('section-detail', args=[self.hero.id]),
+            {'content_data': {'heading': 'Studio Owner', '_editor': {'hidden': 'yes'}}},
+            content_type='application/json',
+            **headers,
+        )
+        self.assertEqual(bad.status_code, 400)
+
+        good = self.client.patch(
+            reverse('section-detail', args=[self.hero.id]),
+            {
+                'content_data': {
+                    'heading': 'Studio Owner',
+                    '_editor': {
+                        'customLabel': 'Opening Banner',
+                        'hidden': False,
+                        'locked': True,
+                        'responsive': {'hideMobile': True},
+                    },
+                }
+            },
+            content_type='application/json',
+            **headers,
+        )
+        self.assertEqual(good.status_code, 200)
+        self.hero.refresh_from_db()
+        self.assertTrue(self.hero.content_data['_editor']['locked'])
+        self.assertTrue(self.hero.content_data['_editor']['responsive']['hideMobile'])
+
+        dup = self.client.post(
+            reverse('section-duplicate', args=[self.about.id]),
+            {},
+            content_type='application/json',
+            **headers,
+        )
+        self.assertEqual(dup.status_code, 200)
+        dup_payload = dup.json()
+        self.assertTrue(dup_payload['success'])
+        self.assertIn('id', dup_payload['section'])
+
+        reordered = self.client.post(
+            reverse('section-reorder'),
+            {
+                'page_id': self.page.id,
+                'ordered_ids': [self.about.id, self.hero.id, dup_payload['section']['id']],
+            },
+            content_type='application/json',
+            **headers,
+        )
+        self.assertEqual(reordered.status_code, 200)
+        self.about.refresh_from_db()
+        self.hero.refresh_from_db()
+        self.assertLess(self.about.order, self.hero.order)
+
+
+
 
 
 

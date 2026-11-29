@@ -98,6 +98,7 @@ class PublicPortfolioAPIView(APIView):
                 'theme': matched_portfolio.global_theme,
                 'globalFont': matched_portfolio.global_font,
                 'frontpageTemplate': getattr(matched_portfolio, 'frontpage_template', 'template1') or 'template1',
+                'themeConfig': getattr(matched_portfolio, 'theme_config', None) or {},
                 'isPublished': matched_portfolio.is_published,
                 'seoTitle': matched_portfolio.seo_title,
                 'seoDescription': matched_portfolio.seo_description,

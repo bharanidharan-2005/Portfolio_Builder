@@ -7,7 +7,7 @@ import { API } from '../api';
 /**
  * Sends a section refinement prompt to the backend AI engine.
  */
-export async function refineSectionWithAI({ sectionId, sectionType, currentContent, prompt, page }) {
+export async function refineSectionWithAI({ sectionId, sectionType, currentContent, prompt, page, apply = true }) {
     try {
         const response = await API.post('ai-refine/', {
             section_id: sectionId,
@@ -15,6 +15,7 @@ export async function refineSectionWithAI({ sectionId, sectionType, currentConte
             current_content: currentContent,
             prompt,
             page,
+            apply,
         });
         return response.data;
     } catch (error) {

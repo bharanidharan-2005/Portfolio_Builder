@@ -141,6 +141,18 @@ def validate_section_content(section_type, content_data):
                 if not isinstance(item, dict):
                     errors.append(f"'{key}[{i}]' must be an object.")
 
+    editor_meta = content_data.get('_editor')
+    if editor_meta is not None:
+        if not isinstance(editor_meta, dict):
+            errors.append("'_editor' must be an object.")
+        else:
+            for bool_key in ('hidden', 'locked'):
+                if bool_key in editor_meta and not isinstance(editor_meta[bool_key], bool):
+                    errors.append(f"'_editor.{bool_key}' must be a boolean.")
+            for nested_key in ('design', 'layout', 'responsive'):
+                if nested_key in editor_meta and not isinstance(editor_meta[nested_key], dict):
+                    errors.append(f"'_editor.{nested_key}' must be an object.")
+
     return errors
 
 

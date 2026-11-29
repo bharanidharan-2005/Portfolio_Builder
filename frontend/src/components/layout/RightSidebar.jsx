@@ -6,7 +6,8 @@ import {
     GraduationCap, Mail, Crosshair, BarChart, 
     Share2, Send, Copy, Edit3, Download,
     ChevronDown, Check, X, Clock, AlertTriangle,
-    Briefcase, Wrench, MessageSquare, Award, BarChart3, BookOpen
+    Briefcase, Wrench, MessageSquare, Award, BarChart3, BookOpen,
+    Sliders, Palette, Columns, MonitorSmartphone, ArrowLeft
 } from "lucide-react";
 import { PORTFOLIO_THEMES, PORTFOLIO_FONTS } from "../../canvas/themes.js";
 import { API } from "../../api";
@@ -15,6 +16,11 @@ import { downloadPortfolioHtml } from "../../utils/exportWebsiteHtml";
 import { refineSectionWithAI, generateAITemplate, runAIAssistantAction } from "../../utils/aiUtils";
 import { trackClientActivity } from "../../utils/activityTracker";
 import { notify } from "../../toast";
+import { getSectionDisplayName } from "../../utils/editorConfig";
+import SectionContentInspector from "../workspace/inspector/SectionContentInspector";
+import SectionDesignInspector from "../workspace/inspector/SectionDesignInspector";
+import { SectionLayoutInspector, SectionResponsiveInspector } from "../workspace/inspector/SectionLayoutAndResponsiveInspector";
+import SectionAIInspector from "../workspace/inspector/SectionAIInspector";
 
 const UNSPLASH_GALLERY = [
     { id: 'particles_3d', url: 'PARTICLES_3D', label: 'Interactive Particles' },
@@ -159,7 +165,11 @@ function RightSidebar({
     onExportZip,
     userData,
     onTemplateChange,
-    onClose
+    onClose,
+    inspectorTab = "content",
+    onChangeInspectorTab,
+    canvasViewport = "desktop",
+    onSetCanvasViewport,
 }) {
     const { 
         pages,
@@ -167,8 +177,15 @@ function RightSidebar({
         userData: contextUserData,
         setActiveHighlightSection, 
         aiSuggestionPreview, setAiSuggestionPreview,
+        globalBg,
         customFontSize, setCustomFontSize,
-        customAccentColor, setCustomAccentColor
+        customAccentColor, setCustomAccentColor,
+        buttonStyle, setButtonStyle,
+        sectionSpacing, setSectionSpacing,
+        handleUpdateSectionEditorMeta,
+        handleToggleSectionHidden,
+        handleToggleSectionLocked,
+        handleRenameSection,
     } = useWorkspace();
     const isLight = themeMode === 'light';
     const isSystem = themeMode === 'system';
@@ -179,6 +196,18 @@ function RightSidebar({
 
     // AI Chat & Tool Mode
     const [studioViewMode, setStudioViewMode] = useState("tool");
+    const [localInspectorTab, setLocalInspectorTab] = useState("content");
+    const activeInspectorTab = onChangeInspectorTab ? inspectorTab : localInspectorTab;
+    const setInspectorTab = (tab) => {
+        if (onChangeInspectorTab) {
+            onChangeInspectorTab(tab);
+        } else {
+            setLocalInspectorTab(tab);
+        }
+        if (onSelectTool && activeTool && activeTool !== "structure") {
+            onSelectTool("structure");
+        }
+    };
     const [showRawTerminal, setShowRawTerminal] = useState(false);
     const chatContainerRef = useRef(null);
 
@@ -2227,90 +2256,163 @@ function RightSidebar({
         );
     };
 
+    const activeSectionObj = (sections || []).find((s) => s.id === activeSectionId) || null;
+    const isSpecializedTool = Boolean(activeTool && activeTool !== "structure" && activeTool !== "activity_log");
+
+    const INSPECTOR_TABS = [
+        { id: "content", label: "Content", icon: Sliders },
+        { id: "design", label: "Design", icon: Palette },
+        { id: "layout", label: "Layout", icon: Columns },
+        { id: "responsive", label: "Device", icon: MonitorSmartphone },
+        { id: "ai", label: "AI", icon: Sparkles },
+    ];
+
     return (
         <div className={`h-full w-full flex flex-col transition-colors duration-500 ${isSystem ? 'bg-[#0c051a]/95 backdrop-blur-2xl' : (isLight ? 'bg-slate-50/50 backdrop-blur-xl' : 'bg-[#0B0C10]/80 backdrop-blur-2xl')}`}>
-            {/* Top Studio Panel Header */}
-            <div className={`px-2.5 sm:px-3 py-2.5 border-b flex items-center justify-between shrink-0 gap-1.5 sm:gap-2 min-w-0 ${
-                isSystem 
-                    ? 'border-[#7c00ff]/30 bg-[#0e0720]/90 backdrop-blur-xl shadow-[0_4px_16px_rgba(124,0,255,0.1)]' 
-                    : (isLight ? 'border-slate-200/90 bg-white/80 backdrop-blur-xl shadow-xs' : 'border-white/10 bg-[#0b0f19]/90 backdrop-blur-xl shadow-xs')
+            {/* Top Inspector / Studio Header */}
+            <div className={`px-2.5 sm:px-3 py-2 border-b shrink-0 space-y-2 min-w-0 ${
+                isSystem
+                    ? 'border-[#7c00ff]/30 bg-[#0e0720]/90 backdrop-blur-xl'
+                    : (isLight ? 'border-slate-200/90 bg-white/90 backdrop-blur-xl' : 'border-white/10 bg-[#0b0f19]/90 backdrop-blur-xl')
             }`}>
-                {/* Mode Selector Tabs */}
-                <div className={`flex items-center p-1 rounded-xl border text-xs font-semibold min-w-0 flex-1 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] ${
-                    isSystem 
-                        ? 'border-[#7c00ff]/30 bg-[#120826]/90 shadow-inner' 
-                        : (isLight ? 'border-slate-200 bg-slate-100/90 shadow-inner' : 'border-slate-800/80 bg-slate-900/80 shadow-inner')
-                }`}>
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setStudioViewMode('chat');
-                            if (onSelectTool) onSelectTool('activity_log');
-                        }}
-                        className={`flex-1 flex items-center justify-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer text-[11px] sm:text-xs whitespace-nowrap ${
-                            effectiveStudioViewMode === 'chat'
-                                ? (isSystem 
-                                    ? 'bg-gradient-to-r from-[#7c00ff] to-[#9933ff] text-white shadow-[0_0_12px_rgba(124,0,255,0.5)] font-bold' 
-                                    : (isLight ? 'bg-white text-blue-600 shadow-sm font-bold border border-slate-200/60' : 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm font-bold'))
-                                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                        }`}
-                    >
-                        <MessageSquare className="w-3.5 h-3.5 shrink-0" />
-                        <span>AI Chat</span>
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setStudioViewMode('tool');
-                            if (onSelectTool && activeTool === 'activity_log') onSelectTool('structure');
-                        }}
-                        className={`flex-1 flex items-center justify-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer text-[11px] sm:text-xs whitespace-nowrap truncate ${
-                            effectiveStudioViewMode === 'tool'
-                                ? (isSystem 
-                                    ? 'bg-gradient-to-r from-[#7c00ff] to-[#9933ff] text-white shadow-[0_0_12px_rgba(124,0,255,0.5)] font-bold' 
-                                    : (isLight ? 'bg-white text-slate-900 shadow-sm font-bold border border-slate-200/60' : 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm font-bold'))
-                                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                        }`}
-                    >
-                        <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                        <span className="truncate">{({
-                            structure: 'Structure',
-                            generator: 'AI Generator',
-                            matcher: 'Job Matcher',
-                            impact: 'Impact',
-                            palette: 'Palette',
-                            image: 'Media',
-                            seo_pitch: 'SEO & Pitch',
-                            templates: 'Templates',
-                            export: 'Export'
-                        })[activeTool] || 'Tools'}</span>
-                    </button>
+                <div className="flex items-center justify-between gap-1.5 min-w-0">
+                    <div className={`flex items-center p-0.5 rounded-xl border text-xs font-semibold min-w-0 flex-1 ${
+                        isSystem
+                            ? 'border-[#7c00ff]/30 bg-[#120826]/90'
+                            : (isLight ? 'border-slate-200 bg-slate-100/90' : 'border-slate-800/80 bg-slate-900/80')
+                    }`}>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setStudioViewMode('tool');
+                                if (onSelectTool) onSelectTool('structure');
+                            }}
+                            className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg transition-all cursor-pointer text-[11px] whitespace-nowrap ${
+                                !isSpecializedTool && effectiveStudioViewMode !== 'chat'
+                                    ? (isLight ? 'bg-white text-indigo-700 shadow-xs font-bold' : 'bg-indigo-600 text-white shadow-xs font-bold')
+                                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                            }`}
+                        >
+                            <Sliders className="w-3 h-3 shrink-0" />
+                            <span>Inspector</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setStudioViewMode('chat');
+                                if (onSelectTool) onSelectTool('activity_log');
+                            }}
+                            className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg transition-all cursor-pointer text-[11px] whitespace-nowrap ${
+                                effectiveStudioViewMode === 'chat'
+                                    ? (isLight ? 'bg-white text-indigo-700 shadow-xs font-bold' : 'bg-indigo-600 text-white shadow-xs font-bold')
+                                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                            }`}
+                        >
+                            <MessageSquare className="w-3 h-3 shrink-0" />
+                            <span>AI Chat</span>
+                        </button>
+                        {isSpecializedTool && (
+                            <span className={`px-2 py-1 rounded-lg text-[10px] font-bold truncate ${
+                                isLight ? 'bg-indigo-50 text-indigo-700' : 'bg-indigo-500/20 text-indigo-300'
+                            }`}>
+                                {({
+                                    generator: 'Generator',
+                                    matcher: 'Matcher',
+                                    impact: 'Impact',
+                                    palette: 'Palette',
+                                    image: 'Media',
+                                    seo_pitch: 'SEO',
+                                    templates: 'Templates',
+                                    export: 'Export'
+                                })[activeTool] || 'Tool'}
+                            </span>
+                        )}
+                    </div>
+
+                    {onClose && (
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            title="Close Inspector Panel"
+                            className={`p-1.5 rounded-xl transition-all cursor-pointer flex items-center border shrink-0 ${
+                                isLight
+                                    ? 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-600'
+                                    : 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-slate-400 hover:text-white'
+                            }`}
+                            aria-label="Close Studio Panel"
+                        >
+                            <X className="w-3.5 h-3.5 shrink-0" />
+                        </button>
+                    )}
                 </div>
 
-                {onClose && (
+                {/* 5-Tab Contextual Inspector Bar */}
+                {!isSpecializedTool && effectiveStudioViewMode !== 'chat' && (
+                    <div className="space-y-1.5">
+                        <div className="grid grid-cols-5 gap-1">
+                            {INSPECTOR_TABS.map((tab) => {
+                                const Icon = tab.icon;
+                                const active = activeInspectorTab === tab.id;
+                                return (
+                                    <button
+                                        key={tab.id}
+                                        type="button"
+                                        onClick={() => setInspectorTab(tab.id)}
+                                        className={`flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-lg border text-[10px] font-semibold transition-colors cursor-pointer ${
+                                            active
+                                                ? isLight
+                                                    ? 'bg-indigo-50 border-indigo-300 text-indigo-700'
+                                                    : 'bg-indigo-600/25 border-indigo-500/50 text-indigo-300'
+                                                : isLight
+                                                    ? 'bg-white border-slate-200/80 text-slate-500 hover:text-slate-800'
+                                                    : 'bg-slate-900/50 border-slate-800 text-slate-400 hover:text-slate-200'
+                                        }`}
+                                    >
+                                        <Icon className="w-3 h-3 shrink-0" />
+                                        <span className="truncate">{tab.label}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        <div className="flex items-center justify-between gap-2 px-1">
+                            <span className={`text-[10px] truncate ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
+                                {activeSectionObj
+                                    ? `Target: ${getSectionDisplayName(activeSectionObj)}`
+                                    : 'Portfolio & Theme Properties'}
+                            </span>
+                            {activeSectionObj && (
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveHighlightSection(null)}
+                                    className="text-[10px] text-indigo-400 hover:underline cursor-pointer shrink-0"
+                                >
+                                    Deselect
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                )}
+
+                {isSpecializedTool && (
                     <button
                         type="button"
-                        onClick={onClose}
-                        title="Close Studio Panel"
-                        className={`p-1.5 sm:p-2 rounded-xl transition-all cursor-pointer flex items-center gap-1 active:scale-95 border shrink-0 ${
-                            isSystem 
-                                ? 'bg-rose-500/15 border-rose-500/30 text-rose-300 hover:bg-rose-500/25 hover:text-white shadow-[0_0_12px_rgba(244,63,94,0.3)]' 
-                                : (isLight 
-                                    ? 'bg-rose-50 hover:bg-rose-100 border-rose-200 text-rose-600 hover:text-rose-700' 
-                                    : 'bg-rose-500/15 border-rose-500/30 text-rose-300 hover:bg-rose-500/25 hover:text-white')
+                        onClick={() => onSelectTool && onSelectTool('structure')}
+                        className={`w-full flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg border text-[11px] font-medium cursor-pointer ${
+                            isLight
+                                ? 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                                : 'bg-slate-900/60 border-slate-800 text-slate-300 hover:bg-slate-800'
                         }`}
-                        aria-label="Close Studio Panel"
                     >
-                        <X className="w-4 h-4 shrink-0" />
-                        <span className="text-[11px] font-bold hidden sm:inline">Close</span>
+                        <ArrowLeft className="w-3 h-3" />
+                        <span>Back to Contextual Inspector</span>
                     </button>
                 )}
             </div>
 
-            <div className="flex-1 flex flex-col overflow-y-auto p-4 sm:p-5 custom-scrollbar overflow-x-hidden min-h-0">
+            <div className="flex-1 flex flex-col overflow-y-auto p-3.5 sm:p-4 custom-scrollbar overflow-x-hidden min-h-0">
                 {effectiveStudioViewMode === "chat" ? (
                     renderActivityLog()
-                ) : (
+                ) : isSpecializedTool ? (
                     <>
                         {activeTool === "generator" && renderContentGenerator()}
                         {activeTool === "matcher" && renderRoleMatcher()}
@@ -2320,7 +2422,92 @@ function RightSidebar({
                         {activeTool === "seo_pitch" && renderSeoAndPitch()}
                         {activeTool === "templates" && renderFrontpageTemplates()}
                         {activeTool === "export" && renderCodeExport()}
-                        {(activeTool === "structure" || !activeTool) && renderStructureBuilder()}
+                    </>
+                ) : (
+                    <>
+                        {activeInspectorTab === "content" && (
+                            activeSectionObj ? (
+                                <SectionContentInspector
+                                    section={activeSectionObj}
+                                    isLight={isLight}
+                                    onUpdateContent={onUpdateSectionContent}
+                                    onToggleLocked={handleToggleSectionLocked}
+                                    onRenameSection={handleRenameSection}
+                                />
+                            ) : (
+                                renderStructureBuilder()
+                            )
+                        )}
+                        {activeInspectorTab === "design" && (
+                            <SectionDesignInspector
+                                section={activeSectionObj}
+                                isLight={isLight}
+                                activeTheme={activeTheme}
+                                onThemeChange={onThemeChange}
+                                activeFont={activeFont}
+                                onUpdateFont={onUpdateFont}
+                                globalBg={globalBg}
+                                onUpdateGlobalBg={onUpdateGlobalBg}
+                                frontpageTemplate={userData?.frontpageTemplate || contextUserData?.frontpageTemplate}
+                                onTemplateChange={onTemplateChange}
+                                customFontSize={customFontSize}
+                                setCustomFontSize={setCustomFontSize}
+                                customAccentColor={customAccentColor}
+                                setCustomAccentColor={setCustomAccentColor}
+                                buttonStyle={buttonStyle}
+                                setButtonStyle={setButtonStyle}
+                                sectionSpacing={sectionSpacing}
+                                setSectionSpacing={setSectionSpacing}
+                                onUpdateSectionEditorMeta={handleUpdateSectionEditorMeta}
+                                onUpdateSectionContent={onUpdateSectionContent}
+                            />
+                        )}
+                        {activeInspectorTab === "layout" && (
+                            <SectionLayoutInspector
+                                section={activeSectionObj}
+                                isLight={isLight}
+                                onUpdateSectionEditorMeta={handleUpdateSectionEditorMeta}
+                            />
+                        )}
+                        {activeInspectorTab === "responsive" && (
+                            <SectionResponsiveInspector
+                                section={activeSectionObj}
+                                isLight={isLight}
+                                canvasViewport={canvasViewport}
+                                onSetCanvasViewport={onSetCanvasViewport}
+                                onUpdateSectionEditorMeta={handleUpdateSectionEditorMeta}
+                                onToggleHidden={handleToggleSectionHidden}
+                            />
+                        )}
+                        {activeInspectorTab === "ai" && (
+                            <SectionAIInspector
+                                section={activeSectionObj}
+                                activePageName={activePage}
+                                isLight={isLight}
+                                onApplySectionData={(sectionId, updatedContent) => {
+                                    const targetSec = (sections || []).find((s) => s.id === sectionId);
+                                    const preservedEditor = targetSec?.content_data?._editor;
+                                    Object.entries(updatedContent || {}).forEach(([field, val]) => {
+                                        if (field !== "_editor" && onUpdateSectionContent) {
+                                            onUpdateSectionContent(sectionId, field, val);
+                                        }
+                                    });
+                                    if (preservedEditor && onUpdateSectionContent) {
+                                        onUpdateSectionContent(sectionId, "_editor", preservedEditor);
+                                    }
+                                }}
+                                onOpenAiTool={(toolKey) => {
+                                    if (!onSelectTool) return;
+                                    if (toolKey === "chat") {
+                                        setStudioViewMode("chat");
+                                        onSelectTool("activity_log");
+                                    } else {
+                                        setStudioViewMode("tool");
+                                        onSelectTool(toolKey);
+                                    }
+                                }}
+                            />
+                        )}
                     </>
                 )}
             </div>
