@@ -70,7 +70,7 @@ function SortableNavigatorItem({
       } ${
         isSelected
           ? isSystem
-            ? "bg-[#7c00ff]/25 border-[#7c00ff]/60 text-white"
+            ? "bg-white/20 border-white/45 text-white"
             : isLight
               ? "bg-indigo-50 border-indigo-300 text-indigo-900"
               : "bg-indigo-600/20 border-indigo-500/50 text-white"
@@ -315,8 +315,8 @@ function LeftSidebar({
     }
   };
 
-  const textMuted = isSystem ? "text-purple-300/70" : isLight ? "text-slate-500" : "text-slate-400";
-  const borderCls = isSystem ? "border-[#7c00ff]/25" : isLight ? "border-slate-200" : "border-slate-800";
+  const textMuted = isSystem ? "text-purple-100/80" : isLight ? "text-slate-500" : "text-slate-400";
+  const borderCls = isSystem ? "border-white/20" : isLight ? "border-slate-200" : "border-slate-800";
 
   return (
     <div className="h-full w-full flex flex-col justify-between py-2.5 px-2 bg-transparent select-none overflow-y-auto custom-scrollbar overflow-x-hidden">

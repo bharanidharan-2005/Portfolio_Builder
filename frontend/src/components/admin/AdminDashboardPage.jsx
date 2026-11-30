@@ -333,7 +333,15 @@ export default function AdminDashboardPage() {
               className="px-2"
               onClick={toggleTheme}
               aria-label="Toggle theme"
-              icon={themeMode === "light" ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+              icon={
+                themeMode === "light" ? (
+                  <Moon className="w-4 h-4" />
+                ) : themeMode === "dark" ? (
+                  <Sparkles className="w-4 h-4" />
+                ) : (
+                  <Sun className="w-4 h-4" />
+                )
+              }
             />
 
             <Button

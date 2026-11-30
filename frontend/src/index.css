@@ -202,9 +202,9 @@ body {
   --text-muted: #94A3B8;
   --border-subtle: rgba(255, 255, 255, 0.09);
 
-  --system-accent: #7c00ff;
-  --system-accent-glow: rgba(124, 0, 255, 0.4);
-  --color-accent-purple: #7c00ff;
+  --system-accent: #9a66cb;
+  --system-accent-glow: rgba(154, 102, 203, 0.45);
+  --color-accent-purple: #9a66cb;
   --color-accent-cyan: #06B6D4;
   --color-success: #16A34A;
   --color-warning: #D97706;
@@ -253,6 +253,36 @@ body {
   --text-secondary: #334155;
   --text-muted: #64748B;
   --border-subtle: #E2E8F0;
+}
+
+.theme-system {
+  --color-primary: #5c2890;
+  --color-primary-hover: #4d207a;
+  --color-primary-surface: rgba(255, 255, 255, 0.16);
+  --color-primary-border: rgba(255, 255, 255, 0.35);
+
+  --color-canvas-bg: #9a66cb;
+  --color-surface-elevated: #834eb6;
+  --color-surface-panel: #7d48b0;
+  --color-surface-card: #723ea4;
+
+  --color-text-primary: #FFFFFF;
+  --color-text-secondary: #F5EEFF;
+  --color-text-muted: #E9D8FF;
+
+  --color-border-default: rgba(255, 255, 255, 0.28);
+  --color-border-subtle: rgba(255, 255, 255, 0.22);
+
+  --surface-panel: #7d48b0;
+  --surface-elevated: #723ea4;
+  --surface-hover: rgba(255, 255, 255, 0.14);
+  --text-primary: #FFFFFF;
+  --text-secondary: #F5EEFF;
+  --text-muted: #E9D8FF;
+  --border-subtle: rgba(255, 255, 255, 0.22);
+
+  --system-accent: #9a66cb;
+  --system-accent-glow: rgba(154, 102, 203, 0.55);
 }
 
 *:focus-visible {
@@ -352,78 +382,225 @@ body {
   color: #ffffff;
 }
 
+/* ---------- SYSTEM THEME (#9a66cb): uploaded color workspace remaps ---------- */
+.theme-system .bg-\[\#05050A\] { background-color: #7340a5; }
+.theme-system .bg-\[\#07090F\] { background-color: #9a66cb; }
+.theme-system .bg-\[\#090a0f\] { background-color: #8c57bf; }
+.theme-system .bg-\[\#0A0B10\] { background-color: #8752ba; }
+.theme-system .bg-\[\#0B0C10\] { background-color: #7d48b0; }
+.theme-system .bg-\[\#0B0C10\]\/80 { background-color: rgba(125, 72, 176, 0.88); }
+.theme-system .bg-\[\#0b0f19\]\/90,
+.theme-system .bg-\[\#0b0f19\]\/95,
+.theme-system .bg-\[\#0B0F19\]\/95 { background-color: rgba(125, 72, 176, 0.94); }
+.theme-system .bg-\[\#0d0e12\] { background-color: #7d48b0; }
+.theme-system .bg-\[\#0f1118\] { background-color: #7d48b0; }
+.theme-system .bg-\[\#0F111A\] { background-color: #7d48b0; }
+.theme-system .bg-\[\#0f172a\],
+.theme-system .bg-\[\#0F172A\] { background-color: #723ea4; }
+.theme-system .bg-\[\#111218\] { background-color: #723ea4; }
+.theme-system .bg-\[\#13151c\] { background-color: #723ea4; }
+.theme-system .bg-\[\#161925\] { background-color: #6b389d; }
+.theme-system .bg-\[\#181a24\] { background-color: #6b389d; }
+.theme-system .bg-\[\#191b24\] { background-color: #6b389d; }
+.theme-system .bg-\[\#1e2330\] { background-color: #6b389d; }
+.theme-system .bg-\[\#1f222c\] { background-color: #6b389d; }
+.theme-system .bg-\[\#282b3d\] { background-color: #613090; }
+.theme-system .hover\:bg-\[\#1f222c\]:hover,
+.theme-system .hover\:bg-\[\#181a24\]:hover { background-color: rgba(255, 255, 255, 0.14); }
+.theme-system .bg-\[\#0d0e12\]\/40 { background-color: rgba(125, 72, 176, 0.5); }
+.theme-system .bg-\[\#0d0e12\]\/60 { background-color: rgba(125, 72, 176, 0.7); }
+.theme-system .bg-\[\#0F111A\]\/80 { background-color: rgba(125, 72, 176, 0.85); }
+.theme-system .bg-\[\#05050A\]\/90 { background-color: rgba(115, 64, 165, 0.92); }
+.theme-system .bg-\[\#07090F\]\/85 { background-color: rgba(127, 75, 179, 0.9); }
+
+/* ---------- SYSTEM THEME: slate surface backgrounds ---------- */
+.theme-system .bg-slate-950 { background-color: #9a66cb; }
+.theme-system .bg-slate-950\/60 { background-color: rgba(107, 56, 157, 0.72); }
+.theme-system .bg-slate-950\/70 { background-color: rgba(107, 56, 157, 0.8); }
+.theme-system .bg-slate-950\/90 { background-color: rgba(107, 56, 157, 0.92); }
+.theme-system .bg-slate-900 { background-color: #723ea4; }
+.theme-system .bg-slate-900\/30 { background-color: rgba(107, 56, 157, 0.35); }
+.theme-system .bg-slate-900\/40 { background-color: rgba(107, 56, 157, 0.45); }
+.theme-system .bg-slate-900\/50 { background-color: rgba(107, 56, 157, 0.55); }
+.theme-system .bg-slate-900\/60 { background-color: rgba(107, 56, 157, 0.65); }
+.theme-system .bg-slate-900\/70 { background-color: rgba(107, 56, 157, 0.75); }
+.theme-system .bg-slate-900\/80 { background-color: rgba(107, 56, 157, 0.85); }
+.theme-system .bg-slate-900\/90 { background-color: rgba(107, 56, 157, 0.92); }
+.theme-system .bg-slate-800 { background-color: #6b389d; }
+.theme-system .bg-slate-800\/60 { background-color: rgba(107, 56, 157, 0.65); }
+.theme-system .bg-slate-800\/70 { background-color: rgba(107, 56, 157, 0.75); }
+.theme-system .bg-slate-800\/80 { background-color: rgba(107, 56, 157, 0.85); }
+.theme-system .bg-slate-700 { background-color: #613090; }
+.theme-system .bg-slate-700\/50 { background-color: rgba(97, 48, 144, 0.6); }
+.theme-system .bg-slate-600 { background-color: #613090; }
+.theme-system .hover\:bg-slate-900:hover,
+.theme-system .hover\:bg-slate-800:hover,
+.theme-system .hover\:bg-slate-800\/70:hover,
+.theme-system .hover\:bg-slate-800\/60:hover,
+.theme-system .hover\:bg-slate-800\/50:hover,
+.theme-system .hover\:bg-slate-700:hover { background-color: rgba(255, 255, 255, 0.16); }
+
+/* ---------- SYSTEM THEME: borders ---------- */
+.theme-system .border-\[\#1f222c\],
+.theme-system .border-\[\#232635\],
+.theme-system .border-slate-800,
+.theme-system .border-slate-800\/80,
+.theme-system .border-slate-800\/50,
+.theme-system .border-slate-700,
+.theme-system .border-slate-700\/80,
+.theme-system .border-slate-700\/60,
+.theme-system .border-slate-700\/50,
+.theme-system .border-slate-700\/30,
+.theme-system .border-white\/10 { border-color: rgba(255, 255, 255, 0.24); }
+
+/* ---------- SYSTEM THEME: crisp text & accents ---------- */
+.theme-system .text-white,
+.theme-system .text-slate-100,
+.theme-system .text-slate-200 { color: #ffffff; }
+.theme-system .text-slate-300 { color: #f5eeff; }
+.theme-system .text-slate-400 { color: #eadbff; }
+.theme-system .text-slate-500 { color: #e2ceff; }
+.theme-system .text-slate-600 { color: #e9d8ff; }
+.theme-system .text-indigo-400,
+.theme-system .text-indigo-300,
+.theme-system .text-blue-400,
+.theme-system .text-blue-500 { color: #f5eeff; }
+
+/* Keep crisp contrast on buttons and badges in system mode */
+.theme-system .bg-indigo-600 { background-color: #5c2890; border-color: rgba(255, 255, 255, 0.3); }
+.theme-system .hover\:bg-indigo-500:hover { background-color: #4d207a; }
+.theme-system .bg-blue-600 { background-color: #5c2890; }
+.theme-system .hover\:bg-blue-500:hover { background-color: #4d207a; }
+
 /* ==================================================================
    CANVAS ARTBOUND: lock the portfolio preview to the selected theme.
-   These resets come AFTER the light remaps so they win inside the frame,
-   whether the app chrome is dark or light (.theme-light).
+   These resets come AFTER the light & system remaps so they win inside
+   the frame, whether the app chrome is dark, light, or system.
    ================================================================== */
 .aurabuild-canvas.aurabuild-canvas-dark .bg-\[\#0d0e12\],
-.theme-light .aurabuild-canvas.aurabuild-canvas-dark .bg-\[\#0d0e12\] { background-color: #0d0e12; }
+.theme-light .aurabuild-canvas.aurabuild-canvas-dark .bg-\[\#0d0e12\],
+.theme-system .aurabuild-canvas.aurabuild-canvas-dark .bg-\[\#0d0e12\] { background-color: #0d0e12; }
 .aurabuild-canvas.aurabuild-canvas-dark .bg-\[\#13151c\],
-.theme-light .aurabuild-canvas.aurabuild-canvas-dark .bg-\[\#13151c\] { background-color: #13151c; }
+.theme-light .aurabuild-canvas.aurabuild-canvas-dark .bg-\[\#13151c\],
+.theme-system .aurabuild-canvas.aurabuild-canvas-dark .bg-\[\#13151c\] { background-color: #13151c; }
 .aurabuild-canvas.aurabuild-canvas-dark .bg-\[\#181a24\],
-.theme-light .aurabuild-canvas.aurabuild-canvas-dark .bg-\[\#181a24\] { background-color: #181a24; }
+.theme-light .aurabuild-canvas.aurabuild-canvas-dark .bg-\[\#181a24\],
+.theme-system .aurabuild-canvas.aurabuild-canvas-dark .bg-\[\#181a24\] { background-color: #181a24; }
+.aurabuild-canvas.aurabuild-canvas-dark .bg-\[\#0B0C10\],
+.theme-system .aurabuild-canvas.aurabuild-canvas-dark .bg-\[\#0B0C10\] { background-color: #0B0C10; }
+.aurabuild-canvas.aurabuild-canvas-dark .bg-\[\#0f172a\],
+.theme-system .aurabuild-canvas.aurabuild-canvas-dark .bg-\[\#0f172a\] { background-color: #0f172a; }
+.aurabuild-canvas.aurabuild-canvas-dark .bg-slate-950,
+.theme-system .aurabuild-canvas.aurabuild-canvas-dark .bg-slate-950 { background-color: #020617; }
 .aurabuild-canvas.aurabuild-canvas-dark .bg-slate-900,
-.theme-light .aurabuild-canvas.aurabuild-canvas-dark .bg-slate-900 { background-color: #0f172a; }
+.theme-light .aurabuild-canvas.aurabuild-canvas-dark .bg-slate-900,
+.theme-system .aurabuild-canvas.aurabuild-canvas-dark .bg-slate-900 { background-color: #0f172a; }
 .aurabuild-canvas.aurabuild-canvas-dark .bg-slate-900\/80,
-.theme-light .aurabuild-canvas.aurabuild-canvas-dark .bg-slate-900\/80 { background-color: rgba(15, 23, 42, 0.8); }
+.theme-light .aurabuild-canvas.aurabuild-canvas-dark .bg-slate-900\/80,
+.theme-system .aurabuild-canvas.aurabuild-canvas-dark .bg-slate-900\/80 { background-color: rgba(15, 23, 42, 0.8); }
 .aurabuild-canvas.aurabuild-canvas-dark .bg-slate-800,
-.theme-light .aurabuild-canvas.aurabuild-canvas-dark .bg-slate-800 { background-color: #1e293b; }
+.theme-light .aurabuild-canvas.aurabuild-canvas-dark .bg-slate-800,
+.theme-system .aurabuild-canvas.aurabuild-canvas-dark .bg-slate-800 { background-color: #1e293b; }
 .aurabuild-canvas.aurabuild-canvas-dark .bg-slate-700,
-.theme-light .aurabuild-canvas.aurabuild-canvas-dark .bg-slate-700 { background-color: #334155; }
+.theme-light .aurabuild-canvas.aurabuild-canvas-dark .bg-slate-700,
+.theme-system .aurabuild-canvas.aurabuild-canvas-dark .bg-slate-700 { background-color: #334155; }
 .aurabuild-canvas .border-\[\#1f222c\],
-.theme-light .aurabuild-canvas .border-\[\#1f222c\] { border-color: #1f222c; }
+.theme-light .aurabuild-canvas .border-\[\#1f222c\],
+.theme-system .aurabuild-canvas .border-\[\#1f222c\] { border-color: #1f222c; }
 .aurabuild-canvas .border-\[\#232635\],
-.theme-light .aurabuild-canvas .border-\[\#232635\] { border-color: #232635; }
+.theme-light .aurabuild-canvas .border-\[\#232635\],
+.theme-system .aurabuild-canvas .border-\[\#232635\] { border-color: #232635; }
+.aurabuild-canvas .border-slate-800,
+.theme-system .aurabuild-canvas .border-slate-800 { border-color: #1e293b; }
+.aurabuild-canvas .border-slate-700,
+.theme-system .aurabuild-canvas .border-slate-700 { border-color: #334155; }
 .aurabuild-canvas .border-slate-700\/60,
-.theme-light .aurabuild-canvas .border-slate-700\/60 { border-color: rgba(51, 65, 85, 0.6); }
+.theme-light .aurabuild-canvas .border-slate-700\/60,
+.theme-system .aurabuild-canvas .border-slate-700\/60 { border-color: rgba(51, 65, 85, 0.6); }
 .aurabuild-canvas .border-slate-800\/20,
-.theme-light .aurabuild-canvas .border-slate-800\/20 { border-color: rgba(30, 41, 59, 0.2); }
+.theme-light .aurabuild-canvas .border-slate-800\/20,
+.theme-system .aurabuild-canvas .border-slate-800\/20 { border-color: rgba(30, 41, 59, 0.2); }
 .aurabuild-canvas .border-slate-800\/10,
-.theme-light .aurabuild-canvas .border-slate-800\/10 { border-color: rgba(30, 41, 59, 0.1); }
+.theme-light .aurabuild-canvas .border-slate-800\/10,
+.theme-system .aurabuild-canvas .border-slate-800\/10 { border-color: rgba(30, 41, 59, 0.1); }
 .aurabuild-canvas.aurabuild-canvas-dark .text-white,
-.theme-light .aurabuild-canvas.aurabuild-canvas-dark .text-white { color: #ffffff; }
+.theme-light .aurabuild-canvas.aurabuild-canvas-dark .text-white,
+.theme-system .aurabuild-canvas.aurabuild-canvas-dark .text-white { color: #ffffff; }
 .aurabuild-canvas.aurabuild-canvas-dark .text-slate-50,
-.theme-light .aurabuild-canvas.aurabuild-canvas-dark .text-slate-50 { color: #f8fafc; }
+.theme-light .aurabuild-canvas.aurabuild-canvas-dark .text-slate-50,
+.theme-system .aurabuild-canvas.aurabuild-canvas-dark .text-slate-50 { color: #f8fafc; }
 .aurabuild-canvas.aurabuild-canvas-dark .text-slate-100,
-.theme-light .aurabuild-canvas.aurabuild-canvas-dark .text-slate-100 { color: #f1f5f9; }
+.theme-light .aurabuild-canvas.aurabuild-canvas-dark .text-slate-100,
+.theme-system .aurabuild-canvas.aurabuild-canvas-dark .text-slate-100 { color: #f1f5f9; }
 .aurabuild-canvas.aurabuild-canvas-dark .text-slate-200,
-.theme-light .aurabuild-canvas.aurabuild-canvas-dark .text-slate-200 { color: #e2e8f0; }
+.theme-light .aurabuild-canvas.aurabuild-canvas-dark .text-slate-200,
+.theme-system .aurabuild-canvas.aurabuild-canvas-dark .text-slate-200 { color: #e2e8f0; }
 .aurabuild-canvas.aurabuild-canvas-dark .text-slate-300,
-.theme-light .aurabuild-canvas.aurabuild-canvas-dark .text-slate-300 { color: #cbd5e1; }
+.theme-light .aurabuild-canvas.aurabuild-canvas-dark .text-slate-300,
+.theme-system .aurabuild-canvas.aurabuild-canvas-dark .text-slate-300 { color: #cbd5e1; }
 .aurabuild-canvas.aurabuild-canvas-dark .text-slate-400,
-.theme-light .aurabuild-canvas.aurabuild-canvas-dark .text-slate-400 { color: #94a3b8; }
+.theme-light .aurabuild-canvas.aurabuild-canvas-dark .text-slate-400,
+.theme-system .aurabuild-canvas.aurabuild-canvas-dark .text-slate-400 { color: #94a3b8; }
 .aurabuild-canvas.aurabuild-canvas-dark .text-slate-500,
-.theme-light .aurabuild-canvas.aurabuild-canvas-dark .text-slate-500 { color: #64748b; }
+.theme-light .aurabuild-canvas.aurabuild-canvas-dark .text-slate-500,
+.theme-system .aurabuild-canvas.aurabuild-canvas-dark .text-slate-500 { color: #64748b; }
+.theme-system .aurabuild-canvas.aurabuild-canvas-dark .bg-indigo-600 { background-color: #4f46e5; }
+.theme-system .aurabuild-canvas.aurabuild-canvas-dark .bg-blue-600 { background-color: #2563eb; }
 
 /* Light/white canvas themes guarantee crisp dark text & preserved button contrast */
 .aurabuild-canvas.aurabuild-canvas-light,
-.theme-light .aurabuild-canvas.aurabuild-canvas-light {
+.theme-light .aurabuild-canvas.aurabuild-canvas-light,
+.theme-system .aurabuild-canvas.aurabuild-canvas-light {
   color: #0f172a;
 }
 .aurabuild-canvas.aurabuild-canvas-light .text-slate-900,
-.theme-light .aurabuild-canvas.aurabuild-canvas-light .text-slate-900 { color: #0f172a; }
+.theme-light .aurabuild-canvas.aurabuild-canvas-light .text-slate-900,
+.theme-system .aurabuild-canvas.aurabuild-canvas-light .text-slate-900 { color: #0f172a; }
 .aurabuild-canvas.aurabuild-canvas-light .text-slate-800,
-.theme-light .aurabuild-canvas.aurabuild-canvas-light .text-slate-800 { color: #1e293b; }
+.theme-light .aurabuild-canvas.aurabuild-canvas-light .text-slate-800,
+.theme-system .aurabuild-canvas.aurabuild-canvas-light .text-slate-800 { color: #1e293b; }
 .aurabuild-canvas.aurabuild-canvas-light .text-slate-700,
-.theme-light .aurabuild-canvas.aurabuild-canvas-light .text-slate-700 { color: #334155; }
+.theme-light .aurabuild-canvas.aurabuild-canvas-light .text-slate-700,
+.theme-system .aurabuild-canvas.aurabuild-canvas-light .text-slate-700 { color: #334155; }
 .aurabuild-canvas.aurabuild-canvas-light .text-slate-600,
-.theme-light .aurabuild-canvas.aurabuild-canvas-light .text-slate-600 { color: #475569; }
+.theme-light .aurabuild-canvas.aurabuild-canvas-light .text-slate-600,
+.theme-system .aurabuild-canvas.aurabuild-canvas-light .text-slate-600 { color: #475569; }
+.aurabuild-canvas.aurabuild-canvas-light .text-slate-500,
+.theme-system .aurabuild-canvas.aurabuild-canvas-light .text-slate-500 { color: #64748b; }
+.aurabuild-canvas.aurabuild-canvas-light .text-slate-400,
+.theme-system .aurabuild-canvas.aurabuild-canvas-light .text-slate-400 { color: #94a3b8; }
 .aurabuild-canvas.aurabuild-canvas-light .bg-slate-900.text-white,
 .aurabuild-canvas.aurabuild-canvas-light .bg-blue-600.text-white,
 .aurabuild-canvas.aurabuild-canvas-light .bg-indigo-600.text-white,
 .aurabuild-canvas.aurabuild-canvas-light .bg-red-500.text-white,
 .aurabuild-canvas.aurabuild-canvas-light .bg-gradient-to-r.text-white,
-.aurabuild-canvas.aurabuild-canvas-light .bg-gradient-to-tr.text-white {
+.aurabuild-canvas.aurabuild-canvas-light .bg-gradient-to-tr.text-white,
+.theme-system .aurabuild-canvas.aurabuild-canvas-light .bg-slate-900.text-white,
+.theme-system .aurabuild-canvas.aurabuild-canvas-light .bg-blue-600.text-white,
+.theme-system .aurabuild-canvas.aurabuild-canvas-light .bg-indigo-600.text-white,
+.theme-system .aurabuild-canvas.aurabuild-canvas-light .bg-red-500.text-white,
+.theme-system .aurabuild-canvas.aurabuild-canvas-light .bg-gradient-to-r.text-white,
+.theme-system .aurabuild-canvas.aurabuild-canvas-light .bg-gradient-to-tr.text-white {
   color: #ffffff;
 }
-.aurabuild-canvas .text-purple-400 { color: #c084fc; }
-.aurabuild-canvas .text-emerald-400 { color: #34d399; }
-.aurabuild-canvas .text-pink-400 { color: #f472b6; }
-.aurabuild-canvas .text-indigo-300 { color: #a5b4fc; }
-.aurabuild-canvas .text-\[\#f000ff\] { color: #f000ff; }
-.aurabuild-canvas .text-\[\#00f0ff\] { color: #00f0ff; }
-.aurabuild-canvas.aurabuild-canvas-dark .hover\:bg-slate-900:hover { background-color: #0f172a; }
+.aurabuild-canvas .text-purple-400,
+.theme-system .aurabuild-canvas .text-purple-400 { color: #c084fc; }
+.aurabuild-canvas .text-emerald-400,
+.theme-system .aurabuild-canvas .text-emerald-400 { color: #34d399; }
+.aurabuild-canvas .text-pink-400,
+.theme-system .aurabuild-canvas .text-pink-400 { color: #f472b6; }
+.aurabuild-canvas .text-indigo-300,
+.theme-system .aurabuild-canvas .text-indigo-300 { color: #a5b4fc; }
+.aurabuild-canvas .text-indigo-400,
+.theme-system .aurabuild-canvas .text-indigo-400 { color: #818cf8; }
+.aurabuild-canvas .text-blue-400,
+.theme-system .aurabuild-canvas .text-blue-400 { color: #60a5fa; }
+.aurabuild-canvas .text-\[\#f000ff\],
+.theme-system .aurabuild-canvas .text-\[\#f000ff\] { color: #f000ff; }
+.aurabuild-canvas .text-\[\#00f0ff\],
+.theme-system .aurabuild-canvas .text-\[\#00f0ff\] { color: #00f0ff; }
+.aurabuild-canvas.aurabuild-canvas-dark .hover\:bg-slate-900:hover,
+.theme-system .aurabuild-canvas.aurabuild-canvas-dark .hover\:bg-slate-900:hover { background-color: #0f172a; }
 
 /* ==================================================================
    AUTHENTICATING WAVEFORM & EQUALIZER ANIMATIONS

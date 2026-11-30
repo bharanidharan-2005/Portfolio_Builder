@@ -427,13 +427,15 @@ export default function DashboardPage() {
               icon={
                 themeMode === "light" ? (
                   <Moon className="w-4 h-4" />
+                ) : themeMode === "dark" ? (
+                  <Sparkles className="w-4 h-4" />
                 ) : (
                   <Sun className="w-4 h-4" />
                 )
               }
             >
               <span className="hidden md:inline">
-                {themeMode === "light" ? "Dark" : "Light"}
+                {themeMode === "light" ? "Dark" : themeMode === "dark" ? "System" : "Light"}
               </span>
             </Button>
 

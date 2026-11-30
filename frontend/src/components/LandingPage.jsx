@@ -496,9 +496,11 @@ export default function LandingPage() {
 
     const activeDemoMeta = FRONTPAGE_LAYOUTS.find((l) => l.id === demoLayout) || FRONTPAGE_LAYOUTS[0];
     const isLight = themeMode === "light";
+    const isSystem = themeMode === "system";
 
     return (
-        <div className={`min-h-screen w-full overflow-x-hidden font-sora relative selection:bg-indigo-500/30 ${isLight ? "bg-slate-50 text-slate-900" : "bg-[#07090F] text-slate-200"
+        <div className={`min-h-screen w-full overflow-x-hidden font-sora relative selection:bg-indigo-500/30 ${
+            isSystem ? "bg-[#9a66cb] text-white" : isLight ? "bg-slate-50 text-slate-900" : "bg-[#07090F] text-slate-200"
             }`}>
             {/* Subtle Ambient Three.js Backdrop */}
             <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden" aria-hidden="true">
@@ -508,7 +510,8 @@ export default function LandingPage() {
             </div>
 
             {/* STICKY NAVBAR */}
-            <header className={`sticky top-0 z-40 border-b backdrop-blur-md transition-colors ${isLight ? "bg-white/85 border-slate-200/80" : "bg-[#07090F]/85 border-slate-800/80"
+            <header className={`sticky top-0 z-40 border-b backdrop-blur-md transition-colors ${
+                isSystem ? "bg-[#7f4bb3]/90 border-white/20" : isLight ? "bg-white/85 border-slate-200/80" : "bg-[#07090F]/85 border-slate-800/80"
                 }`}>
                 <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
                     <a href="#top" className="flex items-center gap-2 sm:gap-2.5 font-bold tracking-tight min-w-0 shrink-0">
@@ -534,12 +537,17 @@ export default function LandingPage() {
                     <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                         <button
                             type="button"
-                            onClick={() => setThemeSetting(isLight ? "dark" : "light")}
+                            onClick={() => setThemeSetting(isLight ? "dark" : isSystem ? "light" : "system")}
                             aria-label="Toggle theme"
-                            className={`p-2 rounded-xl border transition-colors cursor-pointer shrink-0 ${isLight ? "border-slate-200 hover:bg-slate-100 text-slate-700" : "border-slate-800 hover:bg-slate-800 text-slate-300"
+                            className={`p-2 rounded-xl border transition-colors cursor-pointer shrink-0 ${
+                                isSystem
+                                    ? "border-white/25 hover:bg-white/15 text-white"
+                                    : isLight
+                                        ? "border-slate-200 hover:bg-slate-100 text-slate-700"
+                                        : "border-slate-800 hover:bg-slate-800 text-slate-300"
                                 }`}
                         >
-                            {isLight ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+                            {isLight ? <Moon className="w-4 h-4" /> : isSystem ? <Sun className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
                         </button>
                         <button
                             type="button"

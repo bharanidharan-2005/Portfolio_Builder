@@ -1,9 +1,9 @@
 import { useState, useRef, useEffect, memo } from "react";
-import { 
-    Settings, Paperclip, Zap, Sparkles, User, Rocket, Globe, 
-    CheckCircle2, Loader2, TrendingUp, Wand2, 
-    LayoutTemplate, PenTool, Activity, Link2, ShieldCheck, 
-    GraduationCap, Mail, Crosshair, BarChart, 
+import {
+    Settings, Paperclip, Zap, Sparkles, User, Rocket, Globe,
+    CheckCircle2, Loader2, TrendingUp, Wand2,
+    LayoutTemplate, PenTool, Activity, Link2, ShieldCheck,
+    GraduationCap, Mail, Crosshair, BarChart,
     Share2, Send, Copy, Edit3, Download,
     ChevronDown, Check, X, Clock, AlertTriangle,
     Briefcase, Wrench, MessageSquare, Award, BarChart3, BookOpen,
@@ -72,17 +72,15 @@ const CustomDropdown = ({ value, onChange, options, isLight }) => {
             <button
                 type="button"
                 onClick={() => setIsOpen(!isOpen)}
-                className={`w-full text-xs font-semibold p-3.5 rounded-xl border outline-none cursor-pointer transition-all duration-300 flex justify-between items-center ${
-                    isOpen ? 'ring-2 ring-blue-500/50' : ''
-                } ${isLight ? 'bg-slate-50 border-slate-200 text-slate-800' : 'bg-slate-900/40 backdrop-blur-md border-slate-800 text-slate-200 hover:bg-slate-800/50'}`}
+                className={`w-full text-xs font-semibold p-3.5 rounded-xl border outline-none cursor-pointer transition-all duration-300 flex justify-between items-center ${isOpen ? 'ring-2 ring-blue-500/50' : ''
+                    } ${isLight ? 'bg-slate-50 border-slate-200 text-slate-800' : 'bg-slate-900/40 backdrop-blur-md border-slate-800 text-slate-200 hover:bg-slate-800/50'}`}
             >
                 <span className="truncate">{selectedLabel}</span>
                 <ChevronDown className={`w-4 h-4 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
             </button>
 
-            <div className={`absolute z-50 w-full mt-2 rounded-xl border shadow-2xl overflow-hidden transition-all duration-300 origin-top ${
-                isOpen ? 'opacity-100 scale-y-100' : 'opacity-0 scale-y-0 pointer-events-none'
-            } ${isLight ? 'bg-white border-slate-200' : 'bg-slate-900 border-slate-700/50 backdrop-blur-xl'}`}>
+            <div className={`absolute z-50 w-full mt-2 rounded-xl border shadow-2xl overflow-hidden transition-all duration-300 origin-top ${isOpen ? 'opacity-100 scale-y-100' : 'opacity-0 scale-y-0 pointer-events-none'
+                } ${isLight ? 'bg-white border-slate-200' : 'bg-slate-900 border-slate-700/50 backdrop-blur-xl'}`}>
                 <div className="max-h-64 overflow-y-auto custom-scrollbar p-1.5">
                     {options.map((opt, i) => {
                         if (opt.options) {
@@ -98,11 +96,10 @@ const CustomDropdown = ({ value, onChange, options, isLight }) => {
                                                 key={subOpt.value}
                                                 type="button"
                                                 onClick={() => { onChange(subOpt.value); setIsOpen(false); }}
-                                                className={`w-full text-left pl-6 pr-3 py-2 text-xs font-medium rounded-md transition-colors flex items-center justify-between ${
-                                                    String(value) === String(subOpt.value)
+                                                className={`w-full text-left pl-6 pr-3 py-2 text-xs font-medium rounded-md transition-colors flex items-center justify-between ${String(value) === String(subOpt.value)
                                                     ? (isLight ? 'bg-blue-50 text-blue-700 font-bold' : 'bg-blue-500/20 text-blue-400 font-bold')
                                                     : (isLight ? 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' : 'text-slate-400 hover:bg-slate-800 hover:text-slate-200')
-                                                }`}
+                                                    }`}
                                             >
                                                 <span className="truncate">{subOpt.label}</span>
                                                 {String(value) === String(subOpt.value) && <Check className="w-4 h-4" />}
@@ -117,11 +114,10 @@ const CustomDropdown = ({ value, onChange, options, isLight }) => {
                                 key={opt.value}
                                 type="button"
                                 onClick={() => { onChange(opt.value); setIsOpen(false); }}
-                                className={`w-full text-left px-3 py-2.5 text-xs font-medium rounded-lg transition-colors flex items-center justify-between mb-0.5 last:mb-0 ${
-                                    String(value) === String(opt.value)
+                                className={`w-full text-left px-3 py-2.5 text-xs font-medium rounded-lg transition-colors flex items-center justify-between mb-0.5 last:mb-0 ${String(value) === String(opt.value)
                                     ? (isLight ? 'bg-blue-50 text-blue-600' : 'bg-blue-500/20 text-blue-400')
                                     : (isLight ? 'text-slate-700 hover:bg-slate-100' : 'text-slate-300 hover:bg-white/5')
-                                }`}
+                                    }`}
                             >
                                 <span className="truncate">{opt.label}</span>
                                 {String(value) === String(opt.value) && <Check className="w-4 h-4" />}
@@ -146,14 +142,14 @@ const formatCurrentChatTime = () => {
     return `${strHours}:${strMinutes} ${ampm}`;
 };
 
-function RightSidebar({ 
+function RightSidebar({
     activeSectionId,
-    themeMode, 
-    activeTool, 
+    themeMode,
+    activeTool,
     onSelectTool,
-    terminalLogs, 
-    setTerminalLogs, 
-    activeTheme, 
+    terminalLogs,
+    setTerminalLogs,
+    activeTheme,
     onThemeChange,
     activeFont,
     onUpdateFont,
@@ -171,11 +167,11 @@ function RightSidebar({
     canvasViewport = "desktop",
     onSetCanvasViewport,
 }) {
-    const { 
+    const {
         pages,
         activePage,
         userData: contextUserData,
-        setActiveHighlightSection, 
+        setActiveHighlightSection,
         aiSuggestionPreview, setAiSuggestionPreview,
         globalBg,
         customFontSize, setCustomFontSize,
@@ -223,9 +219,9 @@ function RightSidebar({
     const [selectedAiSection, setSelectedAiSection] = useState("all");
     const [refinePrompt, setRefinePrompt] = useState("");
     const [vibeInput, setVibeInput] = useState("");
-    
+
     // NEW: Default to global background
-    const [selectedTargetSection, setSelectedTargetSection] = useState("global_bg"); 
+    const [selectedTargetSection, setSelectedTargetSection] = useState("global_bg");
     const [imagePrompt, setImagePrompt] = useState("");
     const [jdInput, setJdInput] = useState("");
     const [matchScore, setMatchScore] = useState(null);
@@ -235,7 +231,7 @@ function RightSidebar({
     const [generatedPitchText, setGeneratedPitchText] = useState("");
     const [seoData, setSeoData] = useState(null);
     const [reviewResult, setReviewResult] = useState(null);
-    
+
     // Image Studio States
     const [imageTab, setImageTab] = useState("ai");
     const [generatedImageUrl, setGeneratedImageUrl] = useState(null);
@@ -308,7 +304,7 @@ function RightSidebar({
     const handleGenerateSection = (title, type) => {
         setIsProcessing(true);
         setTerminalLogs(prev => [...prev, { type: "system", text: `[SYSTEM] Generating ${type.toUpperCase()} block...` }]);
-        
+
         try {
             if (onAddSection) onAddSection(type);
             setTerminalLogs(prev => [...prev, { type: "success", text: `[SUCCESS] Added ${title} to canvas.` }]);
@@ -408,7 +404,7 @@ function RightSidebar({
         if (missingKeywords.length === 0) return;
         setIsProcessing(true);
         setTerminalLogs(prev => [...prev, { type: "system", text: `[SYSTEM] Preparing keyword injection preview...` }]);
-        
+
         try {
             const skillsSec = sections.find(s => s.section_type === 'skills');
             const aboutSec = sections.find(s => s.section_type === 'about');
@@ -688,7 +684,7 @@ function RightSidebar({
         if (!chatInput.trim()) return;
 
         const userMsg = chatInput.trim();
-        setChatInput(""); 
+        setChatInput("");
         const userTime = formatCurrentChatTime();
 
         // 1. Append user message immediately
@@ -701,7 +697,7 @@ function RightSidebar({
         };
         setChatMessages(prev => [...prev, userMsgObj]);
         setTerminalLogs(prev => [...prev, { type: "user", text: `> ${userMsg}` }]);
-        
+
         // Auto-switch to chat view
         setStudioViewMode('chat');
         if (onSelectTool && activeTool !== 'activity_log') {
@@ -741,7 +737,7 @@ function RightSidebar({
                 prompt: userMsg,
                 canvas_state: strippedSections
             });
-            
+
             const data = response.data;
             let responseText = "";
             let isActionExecution = false;
@@ -778,7 +774,7 @@ function RightSidebar({
                         if (isProjectsSec) {
                             const isHideImageReq = updatesToApply.hideSideImage || updatesToApply.hideProjectImage || updatesToApply.projectImage === null || updatesToApply.projectImage === "";
                             const projects = targetSec.content_data?.projects || [];
-                            
+
                             if (isHideImageReq && projects.length > 0) {
                                 let matchedIndex = projects.findIndex(p => {
                                     if (!p.title) return false;
@@ -786,7 +782,7 @@ function RightSidebar({
                                     const words = t.split(/\s+/).filter(w => w.length > 3);
                                     return words.some(w => promptLower.includes(w));
                                 });
-                                
+
                                 if (matchedIndex === -1 && projects.length === 1) {
                                     matchedIndex = 0;
                                 }
@@ -948,11 +944,10 @@ function RightSidebar({
                     <button
                         key={tab}
                         onClick={() => setGenTab(tab)}
-                        className={`flex-1 py-2 text-[10px] font-black uppercase tracking-wider rounded-lg transition-all duration-300 cursor-pointer relative overflow-hidden ${
-                            genTab === tab 
-                            ? (isLight ? 'bg-white text-blue-600 shadow-md ring-1 ring-blue-500/20' : 'bg-gradient-to-br from-slate-700 to-slate-800 text-blue-400 shadow-[0_4px_15px_rgba(0,0,0,0.5)] ring-1 ring-blue-500/30') 
+                        className={`flex-1 py-2 text-[10px] font-black uppercase tracking-wider rounded-lg transition-all duration-300 cursor-pointer relative overflow-hidden ${genTab === tab
+                            ? (isLight ? 'bg-white text-blue-600 shadow-md ring-1 ring-blue-500/20' : 'bg-gradient-to-br from-slate-700 to-slate-800 text-blue-400 shadow-[0_4px_15px_rgba(0,0,0,0.5)] ring-1 ring-blue-500/30')
                             : (isLight ? 'text-slate-500 hover:text-slate-800 hover:bg-white/60' : 'text-slate-400 hover:text-slate-100 hover:bg-white/5')
-                        }`}
+                            }`}
                     >
                         {tab}
                         {genTab === tab && (
@@ -980,17 +975,15 @@ function RightSidebar({
                                     type="button"
                                     disabled={isProcessing}
                                     onClick={() => handleGenerateSection(bp.title, bp.type)}
-                                    className={`p-3 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md cursor-pointer group text-center ${
-                                        isLight 
-                                            ? 'bg-white border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 text-slate-700' 
-                                            : 'bg-slate-900/60 backdrop-blur-md border-slate-800 hover:border-blue-500/60 hover:bg-slate-800/80 text-slate-300'
-                                    }`}
+                                    className={`p-3 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md cursor-pointer group text-center ${isLight
+                                        ? 'bg-white border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 text-slate-700'
+                                        : 'bg-slate-900/60 backdrop-blur-md border-slate-800 hover:border-blue-500/60 hover:bg-slate-800/80 text-slate-300'
+                                        }`}
                                 >
-                                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
-                                        isLight 
-                                            ? 'bg-slate-100 group-hover:bg-blue-100 text-slate-600 group-hover:text-blue-600' 
-                                            : 'bg-slate-800/80 group-hover:bg-blue-900/40 text-slate-400 group-hover:text-blue-400'
-                                    }`}>
+                                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${isLight
+                                        ? 'bg-slate-100 group-hover:bg-blue-100 text-slate-600 group-hover:text-blue-600'
+                                        : 'bg-slate-800/80 group-hover:bg-blue-900/40 text-slate-400 group-hover:text-blue-400'
+                                        }`}>
                                         <IconComponent className="w-4 h-4" />
                                     </div>
                                     <span className="text-[11px] font-medium tracking-tight leading-tight line-clamp-1">{bp.title}</span>
@@ -1034,9 +1027,8 @@ function RightSidebar({
                     <button
                         disabled={isProcessing || !refinePrompt.trim() || aiSuggestionPreview}
                         onClick={handleRefineSection}
-                        className={`w-full py-3.5 rounded-xl text-xs font-bold transition-all duration-300 shadow-lg flex items-center justify-center gap-2 cursor-pointer active:scale-95 ${
-                            isProcessing || !refinePrompt.trim() || aiSuggestionPreview ? 'bg-blue-900/30 text-blue-300/50 cursor-not-allowed border border-blue-900/20 shadow-none' : 'bg-gradient-to-b from-blue-500 to-blue-600 hover:from-blue-400 hover:to-blue-500 text-white shadow-blue-900/20 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]'
-                        }`}
+                        className={`w-full py-3.5 rounded-xl text-xs font-bold transition-all duration-300 shadow-lg flex items-center justify-center gap-2 cursor-pointer active:scale-95 ${isProcessing || !refinePrompt.trim() || aiSuggestionPreview ? 'bg-blue-900/30 text-blue-300/50 cursor-not-allowed border border-blue-900/20 shadow-none' : 'bg-gradient-to-b from-blue-500 to-blue-600 hover:from-blue-400 hover:to-blue-500 text-white shadow-blue-900/20 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]'
+                            }`}
                     >
                         {isProcessing ? <><Loader2 className="w-4 h-4 animate-spin" /> Rewriting Canvas...</> : <><Edit3 className="w-4 h-4" /> Preview Mutation</>}
                     </button>
@@ -1046,11 +1038,11 @@ function RightSidebar({
                             <h4 className="text-[10px] font-black uppercase text-blue-400 mb-2">Review Suggested Changes</h4>
                             <div className="text-xs text-slate-300 mb-4 bg-black/40 p-2 rounded max-h-32 overflow-y-auto custom-scrollbar">
                                 <strong>Before:</strong> {aiSuggestionPreview.originalContent}
-                                <br/><br/>
+                                <br /><br />
                                 <strong>After:</strong> {aiSuggestionPreview.suggestedContent}
                             </div>
                             <div className="flex gap-2">
-                                <button 
+                                <button
                                     onClick={() => {
                                         onUpdateSectionContent(aiSuggestionPreview.targetSectionId, aiSuggestionPreview.key, aiSuggestionPreview.suggestedContent);
                                         setAiSuggestionPreview(null);
@@ -1061,7 +1053,7 @@ function RightSidebar({
                                 >
                                     Apply
                                 </button>
-                                <button 
+                                <button
                                     onClick={() => {
                                         setAiSuggestionPreview(null);
                                         setActiveHighlightSection(null);
@@ -1082,8 +1074,8 @@ function RightSidebar({
                     <div className="space-y-2">
                         <label className={`block text-[10px] font-bold uppercase tracking-wider ${isLight ? 'text-slate-500' : 'text-slate-400'}`}> GitHub Auto-Ingestion </label>
                         <p className={`text-[10px] leading-relaxed mb-4 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}> Enter your GitHub username to automatically fetch repositories and populate your Projects and Skills sections. Make sure those sections exist on your canvas first!</p>
-                        <input 
-                            type="text" 
+                        <input
+                            type="text"
                             id="gh-username"
                             placeholder="e.g. torvalds"
                             className={`w-full text-xs p-3.5 rounded-xl border outline-none transition-all duration-300 focus:ring-2 focus:ring-blue-500/50 ${isLight ? 'bg-slate-50 border-slate-200 text-slate-800' : 'bg-slate-900/40 backdrop-blur-md border-slate-800 text-slate-200'}`}
@@ -1100,7 +1092,7 @@ function RightSidebar({
                                 const res = await API.post('ai-github-ingest/', { username });
                                 if (res.data.success) {
                                     const { skills, projects } = res.data.data;
-                                    
+
                                     const skillsSec = sections.find(s => s.section_type === 'skills');
                                     const projSec = sections.find(s => s.section_type === 'projects_grid');
 
@@ -1117,10 +1109,10 @@ function RightSidebar({
                                             githubUrl: isDemoGit ? rawDemo : rawGithub
                                         };
                                     });
-                                    
+
                                     if (skillsSec && onUpdateSectionContent) onUpdateSectionContent(skillsSec.id, 'items', formattedSkills);
                                     if (projSec && onUpdateSectionContent) onUpdateSectionContent(projSec.id, 'projects', formattedProjects);
-                                    
+
                                     if (!skillsSec || !projSec) {
                                         setTerminalLogs(prev => [...prev, { type: "success", text: `[SUCCESS] Data fetched! Please add a Skills or Projects block to see the data.` }]);
                                     } else {
@@ -1133,9 +1125,8 @@ function RightSidebar({
                                 setIsProcessing(false);
                             }
                         }}
-                        className={`w-full py-3.5 rounded-xl text-xs font-bold transition-all duration-300 shadow-lg flex items-center justify-center gap-2 cursor-pointer active:scale-95 ${
-                            isProcessing ? 'bg-blue-900/30 text-blue-300/50 cursor-not-allowed border border-blue-900/20 shadow-none' : 'bg-gradient-to-b from-blue-500 to-blue-600 hover:from-blue-400 hover:to-blue-500 text-white shadow-blue-900/20 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]'
-                        }`}
+                        className={`w-full py-3.5 rounded-xl text-xs font-bold transition-all duration-300 shadow-lg flex items-center justify-center gap-2 cursor-pointer active:scale-95 ${isProcessing ? 'bg-blue-900/30 text-blue-300/50 cursor-not-allowed border border-blue-900/20 shadow-none' : 'bg-gradient-to-b from-blue-500 to-blue-600 hover:from-blue-400 hover:to-blue-500 text-white shadow-blue-900/20 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]'
+                            }`}
                     >
                         {isProcessing ? <><Loader2 className="w-4 h-4 animate-spin" /> Scraping...</> : <><Globe className="w-4 h-4" /> Sync GitHub Data</>}
                     </button>
@@ -1167,11 +1158,10 @@ function RightSidebar({
                         </button>
                     ))}
                     {reviewResult && (
-                        <div className={`p-3.5 rounded-2xl border text-xs space-y-2 ${
-                            reviewResult.ok
-                                ? (isLight ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-emerald-950/30 border-emerald-500/30 text-emerald-200')
-                                : (isLight ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-amber-950/30 border-amber-500/30 text-amber-200')
-                        }`}>
+                        <div className={`p-3.5 rounded-2xl border text-xs space-y-2 ${reviewResult.ok
+                            ? (isLight ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-emerald-950/30 border-emerald-500/30 text-emerald-200')
+                            : (isLight ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-amber-950/30 border-amber-500/30 text-amber-200')
+                            }`}>
                             <div className="font-bold flex items-center justify-between gap-2">
                                 <span>{reviewResult.tool}</span>
                                 <button type="button" onClick={() => setReviewResult(null)} className="opacity-60 hover:opacity-100 cursor-pointer" aria-label="Dismiss audit result">
@@ -1198,7 +1188,7 @@ function RightSidebar({
             <div className="flex items-center justify-between mb-4 border-b pb-4 border-slate-800/50">
                 <span className={`text-[11px] font-black uppercase tracking-widest flex items-center gap-2 ${isLight ? 'text-slate-800' : 'text-slate-200'}`}> <Crosshair className="w-4 h-4 text-emerald-500" /> Target Matcher </span>
             </div>
-            
+
             <p className={`text-[11px] leading-relaxed mb-2 bg-emerald-500/10 p-3 rounded-xl border border-emerald-500/20 ${isLight ? 'text-emerald-800' : 'text-emerald-400'}`}>
                 Paste a Target Job Description. AI extracts missing stack items and injects them directly into your canvas.
             </p>
@@ -1214,9 +1204,8 @@ function RightSidebar({
             <button
                 disabled={isProcessing || !jdInput.trim()}
                 onClick={handleAnalyzeJD}
-                className={`w-full py-3.5 rounded-xl text-xs font-bold transition-all duration-300 shadow-lg flex items-center justify-center gap-2 cursor-pointer active:scale-95 ${
-                    isProcessing || !jdInput.trim() ? 'bg-emerald-900/30 text-emerald-300/50 cursor-not-allowed border border-emerald-900/20 shadow-none' : 'bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-white shadow-emerald-900/20 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]'
-                }`}
+                className={`w-full py-3.5 rounded-xl text-xs font-bold transition-all duration-300 shadow-lg flex items-center justify-center gap-2 cursor-pointer active:scale-95 ${isProcessing || !jdInput.trim() ? 'bg-emerald-900/30 text-emerald-300/50 cursor-not-allowed border border-emerald-900/20 shadow-none' : 'bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-white shadow-emerald-900/20 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]'
+                    }`}
             >
                 {isProcessing ? <><Loader2 className="w-4 h-4 animate-spin" /> Extracting Requirements...</> : <><Crosshair className="w-4 h-4" /> Analyze Match</>}
             </button>
@@ -1227,14 +1216,14 @@ function RightSidebar({
                         {matchScore}%
                     </div>
                     <div className={`text-[10px] font-bold uppercase tracking-widest ${isLight ? 'text-emerald-700' : 'text-emerald-500'}`}>Alignment Score</div>
-                    
+
                     {missingKeywords.length > 0 ? (
                         <>
                             <div className="text-[11px] text-center my-2 text-slate-400 bg-black/20 p-3 rounded-xl border border-white/5">
                                 Missing: <span className="font-bold text-orange-400">{missingKeywords.join(', ')}</span>
                             </div>
-                            <button 
-                                onClick={handleInjectKeywords} 
+                            <button
+                                onClick={handleInjectKeywords}
                                 className={`w-full mt-2 px-4 py-3 rounded-xl text-[11px] font-bold border transition-all duration-300 cursor-pointer hover:scale-[1.02] ${isLight ? 'bg-white border-emerald-200 text-emerald-700 hover:bg-emerald-50 shadow-sm' : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 shadow-[inset_0_1px_1px_rgba(16,185,129,0.1)]'}`}
                             >
                                 Auto-Inject Missing Keywords onto Canvas
@@ -1257,11 +1246,11 @@ function RightSidebar({
                     <h4 className="text-[10px] font-black uppercase text-emerald-400 mb-2">Review Keyword Injection</h4>
                     <div className="text-xs text-slate-300 mb-4 bg-black/40 p-2 rounded max-h-32 overflow-y-auto custom-scrollbar">
                         <strong>Before:</strong> {typeof aiSuggestionPreview.originalContent === 'object' ? JSON.stringify(aiSuggestionPreview.originalContent) : aiSuggestionPreview.originalContent}
-                        <br/><br/>
+                        <br /><br />
                         <strong>After:</strong> {typeof aiSuggestionPreview.suggestedContent === 'object' ? "Skills Updated!" : aiSuggestionPreview.suggestedContent}
                     </div>
                     <div className="flex gap-2">
-                        <button 
+                        <button
                             onClick={() => {
                                 onUpdateSectionContent(aiSuggestionPreview.targetSectionId, aiSuggestionPreview.key, aiSuggestionPreview.suggestedContent);
                                 const applied = Array.isArray(aiSuggestionPreview.injectedKeywords) ? aiSuggestionPreview.injectedKeywords : [];
@@ -1277,7 +1266,7 @@ function RightSidebar({
                         >
                             Apply
                         </button>
-                        <button 
+                        <button
                             onClick={() => {
                                 setAiSuggestionPreview(null);
                                 setActiveHighlightSection(null);
@@ -1329,11 +1318,11 @@ function RightSidebar({
                     <h4 className="text-[10px] font-black uppercase text-orange-400 mb-2">Review Impact Changes</h4>
                     <div className="text-xs text-slate-300 mb-4 bg-black/40 p-2 rounded max-h-32 overflow-y-auto custom-scrollbar">
                         <strong>Before:</strong> {typeof aiSuggestionPreview.originalContent === 'object' ? JSON.stringify(aiSuggestionPreview.originalContent) : aiSuggestionPreview.originalContent}
-                        <br/><br/>
+                        <br /><br />
                         <strong>After:</strong> {typeof aiSuggestionPreview.suggestedContent === 'object' ? "Projects updated!" : aiSuggestionPreview.suggestedContent}
                     </div>
                     <div className="flex gap-2">
-                        <button 
+                        <button
                             onClick={() => {
                                 onUpdateSectionContent(aiSuggestionPreview.targetSectionId, aiSuggestionPreview.key, aiSuggestionPreview.suggestedContent);
                                 setAiSuggestionPreview(null);
@@ -1344,7 +1333,7 @@ function RightSidebar({
                         >
                             Apply
                         </button>
-                        <button 
+                        <button
                             onClick={() => {
                                 setAiSuggestionPreview(null);
                                 setActiveHighlightSection(null);
@@ -1365,17 +1354,16 @@ function RightSidebar({
             <div className="flex items-center justify-between mb-4 border-b pb-4 border-slate-800/50">
                 <span className={`text-[11px] font-black uppercase tracking-widest flex items-center gap-2 ${isLight ? 'text-slate-800' : 'text-slate-200'}`}> <Wand2 className="w-4 h-4 text-purple-500" /> Palette Studio </span>
             </div>
-            
+
             <div className={`flex rounded-xl p-1.5 border shadow-inner transition-colors duration-300 ${isLight ? 'bg-slate-200/50 border-slate-300' : 'bg-slate-900/90 border-slate-800'}`}>
                 {["themes", "fonts"].map((tab) => (
                     <button
                         key={tab}
                         onClick={() => setPaletteTab(tab)}
-                        className={`flex-1 py-2 text-[10px] font-black uppercase tracking-wider rounded-lg transition-all duration-300 cursor-pointer relative overflow-hidden ${
-                            paletteTab === tab 
-                            ? (isLight ? 'bg-white text-purple-600 shadow-md ring-1 ring-purple-500/20' : 'bg-gradient-to-br from-slate-700 to-slate-800 text-purple-400 shadow-[0_4px_15px_rgba(0,0,0,0.5)] ring-1 ring-purple-500/30') 
+                        className={`flex-1 py-2 text-[10px] font-black uppercase tracking-wider rounded-lg transition-all duration-300 cursor-pointer relative overflow-hidden ${paletteTab === tab
+                            ? (isLight ? 'bg-white text-purple-600 shadow-md ring-1 ring-purple-500/20' : 'bg-gradient-to-br from-slate-700 to-slate-800 text-purple-400 shadow-[0_4px_15px_rgba(0,0,0,0.5)] ring-1 ring-purple-500/30')
                             : (isLight ? 'text-slate-500 hover:text-slate-800 hover:bg-white/60' : 'text-slate-400 hover:text-slate-100 hover:bg-white/5')
-                        }`}
+                            }`}
                     >
                         {tab}
                         {paletteTab === tab && (
@@ -1390,16 +1378,16 @@ function RightSidebar({
                     <div className="space-y-3">
                         <label className={`block text-[10px] font-bold uppercase tracking-wider ${isLight ? 'text-slate-500' : 'text-slate-400'}`}> Describe your Vibe (AI Theme Selector) </label>
                         <div className="flex gap-2 relative group/input">
-                            <input 
-                                type="text" 
+                            <input
+                                type="text"
                                 value={vibeInput}
                                 onChange={(e) => setVibeInput(e.target.value)}
                                 placeholder="e.g. Cyberpunk dark, clean minimal..."
                                 className={`flex-1 text-xs px-4 py-3.5 rounded-xl border outline-none focus:ring-2 focus:ring-purple-500/50 transition-all duration-300 ${isLight ? 'bg-slate-50 border-slate-200' : 'bg-slate-900/40 backdrop-blur-md border-slate-800'}`}
                             />
-                            <button 
+                            <button
                                 disabled={isProcessing || !vibeInput.trim()}
-                                onClick={handleGenerateVibe} 
+                                onClick={handleGenerateVibe}
                                 className={`bg-gradient-to-b from-purple-500 to-purple-600 hover:from-purple-400 hover:to-purple-500 text-white px-5 py-3.5 rounded-xl text-xs font-bold transition-all duration-300 shadow-lg active:scale-95 shadow-purple-900/20 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)] ${isProcessing || !vibeInput.trim() ? 'opacity-50 cursor-not-allowed shadow-none' : 'cursor-pointer hover:shadow-xl hover:-translate-y-0.5'}`}
                             >
                                 {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Gen'}
@@ -1419,13 +1407,12 @@ function RightSidebar({
                                             if (onThemeChange) onThemeChange(themeKey);
                                             setTerminalLogs(prev => [...prev, { type: "system", text: `[SYSTEM] Applied ${theme.name} layout theme.` }]);
                                         }}
-                                        className={`w-full flex items-center justify-between p-4 rounded-2xl border text-xs font-bold text-left transition-all duration-300 cursor-pointer group hover:-translate-y-0.5 ${
-                                            isSelected 
-                                                ? (isLight ? 'bg-gradient-to-r from-purple-50 to-pink-50 border-purple-400 text-purple-700 shadow-lg ring-2 ring-purple-400/20' : 'bg-gradient-to-r from-purple-900/20 to-pink-900/20 border-purple-500 text-purple-400 ring-2 ring-purple-500/30 shadow-[0_0_20px_rgba(168,85,247,0.15)]') 
-                                                : (isLight ? 'bg-white border-slate-200 text-slate-700 hover:border-purple-300 hover:shadow-md' : 'bg-slate-900/40 backdrop-blur-md border-slate-800 text-slate-300 hover:border-purple-500/50 hover:bg-slate-800 hover:shadow-lg')
-                                        }`}
+                                        className={`w-full flex items-center justify-between p-4 rounded-2xl border text-xs font-bold text-left transition-all duration-300 cursor-pointer group hover:-translate-y-0.5 ${isSelected
+                                            ? (isLight ? 'bg-gradient-to-r from-purple-50 to-pink-50 border-purple-400 text-purple-700 shadow-lg ring-2 ring-purple-400/20' : 'bg-gradient-to-r from-purple-900/20 to-pink-900/20 border-purple-500 text-purple-400 ring-2 ring-purple-500/30 shadow-[0_0_20px_rgba(168,85,247,0.15)]')
+                                            : (isLight ? 'bg-white border-slate-200 text-slate-700 hover:border-purple-300 hover:shadow-md' : 'bg-slate-900/40 backdrop-blur-md border-slate-800 text-slate-300 hover:border-purple-500/50 hover:bg-slate-800 hover:shadow-lg')
+                                            }`}
                                     >
-                                        <span className="tracking-wide"> {theme.name} </span> 
+                                        <span className="tracking-wide"> {theme.name} </span>
                                         {isSelected && <CheckCircle2 className="w-4 h-4 shrink-0 animate-in zoom-in" />}
                                     </button>
                                 );
@@ -1439,16 +1426,16 @@ function RightSidebar({
 
             {paletteTab === "fonts" && (
                 <div className="space-y-6 animate-in slide-in-from-bottom-4 duration-500">
-                    
+
                     {/* NEW: Global Typography Controls */}
                     <div className="space-y-4 mb-6 pb-6 border-b border-slate-700/50">
                         <label className={`block text-[10px] font-bold uppercase tracking-wider ${isLight ? 'text-slate-500' : 'text-slate-400'}`}> Typography Controls </label>
-                        
+
                         <div className="space-y-2">
                             <span className="text-[11px] font-semibold text-slate-500">Base Font Size</span>
                             <div className="flex gap-2">
                                 {["sm", "base", "lg", "xl"].map(size => (
-                                    <button 
+                                    <button
                                         key={size}
                                         onClick={() => setCustomFontSize(size)}
                                         className={`flex-1 py-2 rounded-xl text-xs font-bold capitalize transition-all ${customFontSize === size ? 'bg-blue-500 text-white shadow-md' : (isLight ? 'bg-slate-100 text-slate-600 hover:bg-slate-200' : 'bg-slate-800 text-slate-400 hover:bg-slate-700')}`}
@@ -1458,17 +1445,17 @@ function RightSidebar({
                                 ))}
                             </div>
                         </div>
-                        
+
                         <div className="space-y-2 pt-2">
                             <span className="text-[11px] font-semibold text-slate-500">Custom Accent Color</span>
                             <div className="flex gap-2">
-                                {["#7c00ff", "#3b82f6", "#8b5cf6", "#ec4899", "#10b981", "#f59e0b", null].map((color, i) => (
-                                    <button 
+                                {["#9a66cb", "#3b82f6", "#8b5cf6", "#ec4899", "#10b981", "#f59e0b", null].map((color, i) => (
+                                    <button
                                         key={i}
                                         onClick={() => setCustomAccentColor(color)}
                                         className={`w-8 h-8 rounded-full border-2 transition-all ${customAccentColor === color ? 'border-white scale-110 shadow-lg' : 'border-transparent hover:scale-105'}`}
                                         style={{ backgroundColor: color || (isLight ? '#e2e8f0' : '#1e293b') }}
-                                        title={color ? (color === "#7c00ff" ? "System Accent (#7c00ff)" : "Set accent color") : "Reset to default"}
+                                        title={color ? (color === "#9a66cb" ? "System Accent" : "Set accent color") : "Reset to default"}
                                     >
                                         {!color && <span className="text-[10px] text-slate-400">↺</span>}
                                     </button>
@@ -1489,14 +1476,13 @@ function RightSidebar({
                                             if (onUpdateFont) onUpdateFont(font.id);
                                             setTerminalLogs(prev => [...prev, { type: "system", text: `[SYSTEM] Applied ${font.name} typography.` }]);
                                         }}
-                                        className={`w-full flex items-center justify-between p-4 rounded-2xl border text-xs font-bold text-left transition-all duration-300 cursor-pointer group hover:-translate-y-0.5 ${
-                                            isSelected 
-                                                ? (isLight ? 'bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-400 text-blue-700 shadow-lg ring-2 ring-blue-400/20' : 'bg-gradient-to-r from-blue-900/20 to-indigo-900/20 border-blue-500 text-blue-400 ring-2 ring-blue-500/30 shadow-[0_0_20px_rgba(59,130,246,0.15)]') 
-                                                : (isLight ? 'bg-white border-slate-200 text-slate-700 hover:border-blue-300 hover:shadow-md' : 'bg-slate-900/40 backdrop-blur-md border-slate-800 text-slate-300 hover:border-blue-500/50 hover:bg-slate-800 hover:shadow-lg')
-                                        }`}
+                                        className={`w-full flex items-center justify-between p-4 rounded-2xl border text-xs font-bold text-left transition-all duration-300 cursor-pointer group hover:-translate-y-0.5 ${isSelected
+                                            ? (isLight ? 'bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-400 text-blue-700 shadow-lg ring-2 ring-blue-400/20' : 'bg-gradient-to-r from-blue-900/20 to-indigo-900/20 border-blue-500 text-blue-400 ring-2 ring-blue-500/30 shadow-[0_0_20px_rgba(59,130,246,0.15)]')
+                                            : (isLight ? 'bg-white border-slate-200 text-slate-700 hover:border-blue-300 hover:shadow-md' : 'bg-slate-900/40 backdrop-blur-md border-slate-800 text-slate-300 hover:border-blue-500/50 hover:bg-slate-800 hover:shadow-lg')
+                                            }`}
                                         style={font.style}
                                     >
-                                        <span className="tracking-wide text-sm"> {font.name} </span> 
+                                        <span className="tracking-wide text-sm"> {font.name} </span>
                                         {isSelected && <CheckCircle2 className="w-4 h-4 shrink-0 animate-in zoom-in" />}
                                     </button>
                                 );
@@ -1520,13 +1506,12 @@ function RightSidebar({
                         key={tab}
                         onClick={() => {
                             setPitchTab(tab);
-                            setGeneratedPitchText(""); 
+                            setGeneratedPitchText("");
                         }}
-                        className={`flex-1 py-1.5 text-[10px] font-bold uppercase rounded-lg transition-all duration-300 cursor-pointer ${
-                            pitchTab === tab 
-                            ? (isLight ? 'bg-white text-indigo-600 shadow-sm ring-1 ring-slate-900/5' : 'bg-slate-700 text-white shadow-md ring-1 ring-white/10') 
+                        className={`flex-1 py-1.5 text-[10px] font-bold uppercase rounded-lg transition-all duration-300 cursor-pointer ${pitchTab === tab
+                            ? (isLight ? 'bg-white text-indigo-600 shadow-sm ring-1 ring-slate-900/5' : 'bg-slate-700 text-white shadow-md ring-1 ring-white/10')
                             : (isLight ? 'text-slate-500 hover:text-slate-800 hover:bg-white/50' : 'text-slate-400 hover:text-slate-200 hover:bg-white/5')
-                        }`}
+                            }`}
                     >
                         {tab}
                     </button>
@@ -1578,19 +1563,18 @@ function RightSidebar({
             {(pitchTab === "email" || pitchTab === "linkedin") && (
                 <div className="space-y-4 animate-in slide-in-from-bottom-2 duration-300">
                     <label className={`block text-[10px] font-bold uppercase tracking-wider ${isLight ? 'text-slate-500' : 'text-slate-400'}`}> Target Company / Role </label>
-                    <input 
-                        type="text" 
+                    <input
+                        type="text"
                         value={pitchTarget}
                         onChange={(e) => setPitchTarget(e.target.value)}
                         placeholder="e.g. Hiring Manager at Google"
                         className={`w-full text-xs px-4 py-3.5 rounded-xl border outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all duration-300 ${isLight ? 'bg-slate-50 border-slate-200' : 'bg-slate-900/40 backdrop-blur-md border-slate-800'}`}
                     />
-                    <button 
+                    <button
                         disabled={!pitchTarget.trim() || isProcessing}
-                        onClick={handleGeneratePitch} 
-                        className={`w-full py-3.5 rounded-xl text-white text-xs font-bold shadow-lg transition-all duration-300 flex items-center justify-center gap-2 active:scale-95 ${
-                            !pitchTarget.trim() || isProcessing ? 'bg-indigo-900/30 text-indigo-300/50 cursor-not-allowed border border-indigo-900/20 shadow-none' : 'bg-gradient-to-b from-indigo-500 to-indigo-600 hover:from-indigo-400 hover:to-indigo-500 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)] shadow-indigo-900/20 cursor-pointer hover:-translate-y-0.5'
-                        }`}
+                        onClick={handleGeneratePitch}
+                        className={`w-full py-3.5 rounded-xl text-white text-xs font-bold shadow-lg transition-all duration-300 flex items-center justify-center gap-2 active:scale-95 ${!pitchTarget.trim() || isProcessing ? 'bg-indigo-900/30 text-indigo-300/50 cursor-not-allowed border border-indigo-900/20 shadow-none' : 'bg-gradient-to-b from-indigo-500 to-indigo-600 hover:from-indigo-400 hover:to-indigo-500 shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)] shadow-indigo-900/20 cursor-pointer hover:-translate-y-0.5'
+                            }`}
                     >
                         {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />} Draft Tailored {pitchTab === "email" ? "Cold Email" : "DM"}
                     </button>
@@ -1635,11 +1619,10 @@ function RightSidebar({
                     <button
                         key={tab.id}
                         onClick={() => setImageTab(tab.id)}
-                        className={`flex-1 py-1.5 text-[10px] font-bold uppercase rounded-lg transition-all duration-300 cursor-pointer ${
-                            imageTab === tab.id 
-                            ? (isLight ? 'bg-white text-blue-600 shadow-sm ring-1 ring-slate-900/5' : 'bg-slate-700 text-white shadow-md ring-1 ring-white/10') 
+                        className={`flex-1 py-1.5 text-[10px] font-bold uppercase rounded-lg transition-all duration-300 cursor-pointer ${imageTab === tab.id
+                            ? (isLight ? 'bg-white text-blue-600 shadow-sm ring-1 ring-slate-900/5' : 'bg-slate-700 text-white shadow-md ring-1 ring-white/10')
                             : (isLight ? 'text-slate-500 hover:text-slate-800 hover:bg-white/50' : 'text-slate-400 hover:text-slate-200 hover:bg-white/5')
-                        }`}
+                            }`}
                     >
                         {tab.label}
                     </button>
@@ -1689,7 +1672,7 @@ function RightSidebar({
                         onClick={async () => {
                             if (!imagePrompt.trim()) return setTerminalLogs(prev => [...prev, { type: "error", text: "[ERROR] Enter prompt." }]);
                             setIsProcessing(true);
-                            
+
                             try {
                                 const response = await API.post("generate-image/", { prompt: imagePrompt });
                                 if (response.data && response.data.success) {
@@ -1705,9 +1688,8 @@ function RightSidebar({
                                 setIsProcessing(false);
                             }
                         }}
-                        className={`w-full py-3.5 rounded-xl text-xs font-bold transition-all duration-300 shadow-lg flex items-center justify-center gap-2 cursor-pointer active:scale-95 ${
-                            isProcessing ? 'bg-purple-900/30 text-purple-300/50 cursor-not-allowed border border-purple-900/20 shadow-none' : 'bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)] hover:-translate-y-0.5 hover:shadow-xl'
-                        }`}
+                        className={`w-full py-3.5 rounded-xl text-xs font-bold transition-all duration-300 shadow-lg flex items-center justify-center gap-2 cursor-pointer active:scale-95 ${isProcessing ? 'bg-purple-900/30 text-purple-300/50 cursor-not-allowed border border-purple-900/20 shadow-none' : 'bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)] hover:-translate-y-0.5 hover:shadow-xl'
+                            }`}
                     >
                         {isProcessing ? <><Loader2 className="w-4 h-4 animate-spin" /> Rendering...</> : <><Wand2 className="w-4 h-4" /> Generate Backdrop</>}
                     </button>
@@ -1728,8 +1710,8 @@ function RightSidebar({
                 <div className="space-y-4 animate-in slide-in-from-right-2 duration-300">
                     <div className="space-y-2">
                         <label className={`block text-[10px] font-bold uppercase tracking-wider ${isLight ? 'text-slate-500' : 'text-slate-400'}`}> Upload Local Image </label>
-                        <input 
-                            type="file" 
+                        <input
+                            type="file"
                             accept="image/*"
                             onChange={handleFileUpload}
                             className={`w-full text-xs p-2 file:mr-4 file:py-2.5 file:px-5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:cursor-pointer file:transition-all ${isLight ? 'text-slate-500 file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100' : 'text-slate-400 file:bg-slate-800 file:text-slate-200 hover:file:bg-slate-700'}`}
@@ -1753,8 +1735,8 @@ function RightSidebar({
                     <label className={`block text-[10px] font-bold uppercase tracking-wider ${isLight ? 'text-slate-500' : 'text-slate-400'}`}> Curated Backgrounds </label>
                     <div className="grid grid-cols-2 gap-3 pb-8">
                         {UNSPLASH_GALLERY.map((img) => (
-                            <div 
-                                key={img.id} 
+                            <div
+                                key={img.id}
                                 onClick={() => handleApplyImage(img.url)}
                                 className="relative group/gal overflow-hidden rounded-xl border border-slate-700/30 cursor-pointer bg-slate-900"
                             >
@@ -1774,20 +1756,19 @@ function RightSidebar({
     const renderAiChat = () => (
         <div className="flex-1 flex flex-col h-full min-h-0 animate-in fade-in duration-300">
             {/* Messages Scroll Area */}
-            <div 
+            <div
                 ref={chatContainerRef}
                 className="flex-1 overflow-y-auto overflow-x-hidden space-y-4 pr-1 pb-4 custom-scrollbar text-sm"
             >
                 {chatMessages.map((msg) => {
                     if (msg.type === "welcome") {
                         return (
-                            <div 
+                            <div
                                 key={msg.id}
-                                className={`rounded-2xl border p-4 sm:p-5 transition-all shadow-xs ${
-                                    isLight 
-                                        ? 'bg-[#f8fafc] border-slate-200/80 text-slate-700' 
-                                        : 'bg-slate-900/60 border-slate-800 text-slate-300'
-                                }`}
+                                className={`rounded-2xl border p-4 sm:p-5 transition-all shadow-xs ${isLight
+                                    ? 'bg-[#f8fafc] border-slate-200/80 text-slate-700'
+                                    : 'bg-slate-900/60 border-slate-800 text-slate-300'
+                                    }`}
                             >
                                 <p className="text-[13.5px] leading-relaxed font-normal">
                                     {msg.text}
@@ -1816,7 +1797,7 @@ function RightSidebar({
                                 <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-medium ml-1 mb-1.5 select-none flex-wrap">
                                     <div className="w-4 h-4 rounded bg-[#7c3aed]/15 border border-[#7c3aed]/35 flex items-center justify-center text-[#7c3aed] shrink-0">
                                         <svg viewBox="0 0 24 24" className="w-2.5 h-2.5 fill-current">
-                                            <path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.38-1 1.72V7h4a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-8a3 3 0 0 1 3-3h4V5.72A2 2 0 0 1 10 4a2 2 0 0 1 2-2zm-5 7a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H7zm2 3a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm6 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/>
+                                            <path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.38-1 1.72V7h4a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-8a3 3 0 0 1 3-3h4V5.72A2 2 0 0 1 10 4a2 2 0 0 1 2-2zm-5 7a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H7zm2 3a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm6 0a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z" />
                                         </svg>
                                     </div>
                                     <span className="font-semibold text-slate-800 dark:text-slate-200">AuraBuild AI</span>
@@ -1838,19 +1819,17 @@ function RightSidebar({
                                 </div>
 
                                 {/* Response Card - Left Aligned */}
-                                <div className={`rounded-2xl border p-4 sm:p-5 shadow-xs space-y-3.5 transition-all max-w-[92%] sm:max-w-[88%] text-left ${
-                                    msg.isError
-                                        ? (isLight ? 'bg-rose-50 border-rose-200 text-rose-900' : 'bg-rose-950/40 border-rose-800/70 text-rose-100')
-                                        : isLight 
-                                            ? 'bg-white border-slate-200 text-slate-800' 
-                                            : 'bg-slate-900/90 border-slate-800 text-slate-200'
-                                }`}>
-                                    {/* Description / Text Content */}
-                                    <p className={`text-[13.5px] font-normal leading-relaxed ${
-                                        msg.isError
-                                            ? (isLight ? 'text-rose-800' : 'text-rose-200')
-                                            : 'text-slate-700 dark:text-slate-200'
+                                <div className={`rounded-2xl border p-4 sm:p-5 shadow-xs space-y-3.5 transition-all max-w-[92%] sm:max-w-[88%] text-left ${msg.isError
+                                    ? (isLight ? 'bg-rose-50 border-rose-200 text-rose-900' : 'bg-rose-950/40 border-rose-800/70 text-rose-100')
+                                    : isLight
+                                        ? 'bg-white border-slate-200 text-slate-800'
+                                        : 'bg-slate-900/90 border-slate-800 text-slate-200'
                                     }`}>
+                                    {/* Description / Text Content */}
+                                    <p className={`text-[13.5px] font-normal leading-relaxed ${msg.isError
+                                        ? (isLight ? 'text-rose-800' : 'text-rose-200')
+                                        : 'text-slate-700 dark:text-slate-200'
+                                        }`}>
                                         {msg.text}
                                     </p>
 
@@ -1869,9 +1848,8 @@ function RightSidebar({
                                             </div>
                                             <div className="flex flex-col gap-1.5">
                                                 {msg.activities.map((act, idx) => (
-                                                    <div key={idx} className={`flex items-center gap-2 text-xs px-2.5 py-1.5 rounded-lg border ${
-                                                        isLight ? 'bg-purple-50/70 border-purple-200/80 text-purple-900' : 'bg-purple-950/30 border-purple-800/60 text-purple-200'
-                                                    }`}>
+                                                    <div key={idx} className={`flex items-center gap-2 text-xs px-2.5 py-1.5 rounded-lg border ${isLight ? 'bg-purple-50/70 border-purple-200/80 text-purple-900' : 'bg-purple-950/30 border-purple-800/60 text-purple-200'
+                                                        }`}>
                                                         <CheckCircle2 className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400 shrink-0" />
                                                         <span className="font-medium text-[11.5px]">{act}</span>
                                                     </div>
@@ -1885,9 +1863,8 @@ function RightSidebar({
                                         <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
                                             <div className="flex items-center gap-2">
                                                 <span className="text-[10px] font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400">Activity:</span>
-                                                <span className={`text-xs font-semibold px-2 py-0.5 rounded-md border ${
-                                                    isLight ? 'bg-purple-50 border-purple-200 text-purple-700' : 'bg-purple-950/40 border-purple-800 text-purple-300'
-                                                }`}>
+                                                <span className={`text-xs font-semibold px-2 py-0.5 rounded-md border ${isLight ? 'bg-purple-50 border-purple-200 text-purple-700' : 'bg-purple-950/40 border-purple-800 text-purple-300'
+                                                    }`}>
                                                     {msg.activity}
                                                 </span>
                                             </div>
@@ -1902,9 +1879,8 @@ function RightSidebar({
                                             </div>
                                             <div className="flex flex-wrap gap-1.5">
                                                 {msg.canvasSections.map((secName, idx) => (
-                                                    <span key={idx} className={`text-[10.5px] font-medium px-2 py-0.5 rounded-md border ${
-                                                        isLight ? 'bg-slate-100 border-slate-200 text-slate-700' : 'bg-slate-800/80 border-slate-700 text-slate-300'
-                                                    }`}>
+                                                    <span key={idx} className={`text-[10.5px] font-medium px-2 py-0.5 rounded-md border ${isLight ? 'bg-slate-100 border-slate-200 text-slate-700' : 'bg-slate-800/80 border-slate-700 text-slate-300'
+                                                        }`}>
                                                         {secName}
                                                     </span>
                                                 ))}
@@ -1953,9 +1929,8 @@ function RightSidebar({
                             <span>•</span>
                             <span className="font-mono text-[11px] text-purple-500">processing request...</span>
                         </div>
-                        <div className={`rounded-2xl border p-4 text-xs font-medium flex items-center gap-2.5 ${
-                            isLight ? 'bg-slate-50 border-slate-200 text-slate-600' : 'bg-slate-900 border-slate-800 text-slate-400'
-                        }`}>
+                        <div className={`rounded-2xl border p-4 text-xs font-medium flex items-center gap-2.5 ${isLight ? 'bg-slate-50 border-slate-200 text-slate-600' : 'bg-slate-900 border-slate-800 text-slate-400'
+                            }`}>
                             <div className="w-2 h-2 rounded-full bg-blue-500 animate-ping"></div>
                             <span>Applying modifications and synchronizing canvas in real time...</span>
                         </div>
@@ -1996,9 +1971,8 @@ function RightSidebar({
                         const urlRegex = /(https?:\/\/[^\s]+)/g;
                         const parts = log.text.split(urlRegex);
                         return (
-                            <div key={i} className={`flex flex-col gap-1 ${
-                                log.type === 'system' ? 'opacity-70' : log.type === 'success' ? 'text-emerald-400 font-bold' : log.type === 'error' ? 'text-red-400 font-bold' : log.type === 'user' ? (isLight ? 'text-blue-600 font-bold' : 'text-orange-400 font-bold') : 'italic opacity-50'
-                            }`}>
+                            <div key={i} className={`flex flex-col gap-1 ${log.type === 'system' ? 'opacity-70' : log.type === 'success' ? 'text-emerald-400 font-bold' : log.type === 'error' ? 'text-red-400 font-bold' : log.type === 'user' ? (isLight ? 'text-blue-600 font-bold' : 'text-orange-400 font-bold') : 'italic opacity-50'
+                                }`}>
                                 <div className="flex items-start gap-3">
                                     <span className="opacity-50 select-none mt-0.5">{">"}</span>
                                     <span className="leading-relaxed whitespace-pre-wrap flex-1 break-all">
@@ -2007,7 +1981,7 @@ function RightSidebar({
                                                 return (
                                                     <span key={index} className="inline-flex items-center gap-1.5 break-all">
                                                         <a href={part} target="_blank" rel="noopener noreferrer" className="underline hover:text-white transition-colors">{part}</a>
-                                                        <button 
+                                                        <button
                                                             onClick={(e) => { e.preventDefault(); navigator.clipboard.writeText(part); notify("Copied to clipboard!", "success"); }}
                                                             className="p-1 rounded-md bg-white/10 hover:bg-white/20 transition-all cursor-pointer inline-flex items-center"
                                                             title="Copy URL"
@@ -2039,12 +2013,12 @@ function RightSidebar({
             <div className="flex items-center justify-between mb-4 border-b pb-4 border-slate-800/50">
                 <span className={`text-[11px] font-black uppercase tracking-widest flex items-center gap-2 ${isLight ? 'text-slate-800' : 'text-slate-200'}`}> <Globe className="w-4 h-4 text-cyan-500" /> Code Export Shell </span>
             </div>
-            <p className={`text-[11px] leading-relaxed mb-4 p-3 rounded-xl border ${isLight ? 'text-cyan-800 bg-cyan-50 border-cyan-200' : 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20'}`}> 
-                Deploy to edge or download your raw React source code. 
+            <p className={`text-[11px] leading-relaxed mb-4 p-3 rounded-xl border ${isLight ? 'text-cyan-800 bg-cyan-50 border-cyan-200' : 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20'}`}>
+                Deploy to edge or download your raw React source code.
             </p>
-            
+
             <div className="space-y-4 pt-2">
-                <button 
+                <button
                     disabled={isProcessing}
                     onClick={async () => {
                         setIsProcessing(true);
@@ -2054,30 +2028,28 @@ function RightSidebar({
                         }
                         setIsProcessing(false);
                     }}
-                    className={`w-full flex items-center justify-center gap-2 py-3.5 rounded-xl text-xs font-bold transition-all duration-300 shadow-md cursor-pointer active:scale-95 hover:-translate-y-0.5 ${
-                        isProcessing 
-                            ? 'bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-700 shadow-none' 
-                            : (isLight ? 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:shadow-lg' : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700 hover:shadow-[0_4px_20px_rgba(0,0,0,0.3)]')
-                    }`}
+                    className={`w-full flex items-center justify-center gap-2 py-3.5 rounded-xl text-xs font-bold transition-all duration-300 shadow-md cursor-pointer active:scale-95 hover:-translate-y-0.5 ${isProcessing
+                        ? 'bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-700 shadow-none'
+                        : (isLight ? 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:shadow-lg' : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700 hover:shadow-[0_4px_20px_rgba(0,0,0,0.3)]')
+                        }`}
                 >
-                    {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />} 
+                    {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                     {isProcessing ? 'Packaging...' : 'Download Source (.zip)'}
                 </button>
 
-                <button 
+                <button
                     disabled={isProcessing}
                     onClick={() => {
                         const pagesToExport = (pages && pages.length > 0) ? pages : [{ name: activePage || 'Home', sections }];
-                        downloadPortfolioHtml({ 
-                            pages: pagesToExport, 
-                            activePage: activePage || 'Home', 
-                            userData: userData || contextUserData 
+                        downloadPortfolioHtml({
+                            pages: pagesToExport,
+                            activePage: activePage || 'Home',
+                            userData: userData || contextUserData
                         });
                         trackClientActivity("resume_exported", { format: "html" });
                     }}
-                    className={`w-full flex items-center justify-center gap-2 py-3.5 rounded-xl text-xs font-bold transition-all duration-300 shadow-md cursor-pointer active:scale-95 hover:-translate-y-0.5 ${
-                        isLight ? 'bg-slate-100 border border-slate-300 text-slate-800 hover:bg-slate-200' : 'bg-slate-900 border border-slate-700 text-cyan-400 hover:bg-slate-850'
-                    }`}
+                    className={`w-full flex items-center justify-center gap-2 py-3.5 rounded-xl text-xs font-bold transition-all duration-300 shadow-md cursor-pointer active:scale-95 hover:-translate-y-0.5 ${isLight ? 'bg-slate-100 border border-slate-300 text-slate-800 hover:bg-slate-200' : 'bg-slate-900 border border-slate-700 text-cyan-400 hover:bg-slate-850'
+                        }`}
                 >
                     <Download className="w-4 h-4 text-cyan-400" />
                     Download Standalone HTML (SEO Ready)
@@ -2089,26 +2061,25 @@ function RightSidebar({
                     <div className="flex-grow border-t border-slate-700/50"></div>
                 </div>
 
-                <button 
+                <button
                     disabled={isProcessing}
                     onClick={async () => {
                         setIsProcessing(true);
                         setTerminalLogs(prev => [...prev, { type: "system", text: "[SYSTEM] Initiating production build sequence..." }]);
                         try {
-                            if (onDeploy) await onDeploy(); 
+                            if (onDeploy) await onDeploy();
                         } catch {
                             setTerminalLogs(prev => [...prev, { type: "error", text: "[ERROR] Deployment Pipeline Failed." }]);
                         } finally {
                             setIsProcessing(false);
                         }
                     }}
-                    className={`w-full flex items-center justify-center gap-2 py-4 rounded-xl text-xs font-bold transition-all duration-300 shadow-lg cursor-pointer active:scale-95 hover:-translate-y-0.5 ${
-                        isProcessing 
-                            ? 'bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-700 shadow-none' 
-                            : (isLight ? 'bg-slate-900 text-white hover:bg-black shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]' : 'bg-gradient-to-b from-blue-500 to-blue-600 hover:from-blue-400 hover:to-blue-500 text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)] shadow-blue-900/20')
-                    }`}
+                    className={`w-full flex items-center justify-center gap-2 py-4 rounded-xl text-xs font-bold transition-all duration-300 shadow-lg cursor-pointer active:scale-95 hover:-translate-y-0.5 ${isProcessing
+                        ? 'bg-slate-800 text-slate-500 cursor-not-allowed border border-slate-700 shadow-none'
+                        : (isLight ? 'bg-slate-900 text-white hover:bg-black shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)]' : 'bg-gradient-to-b from-blue-500 to-blue-600 hover:from-blue-400 hover:to-blue-500 text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.2)] shadow-blue-900/20')
+                        }`}
                 >
-                    {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Globe className="w-4 h-4" />} 
+                    {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Globe className="w-4 h-4" />}
                     {isProcessing ? 'Deploying to Edge...' : 'Deploy Animated Site'}
                 </button>
             </div>
@@ -2118,7 +2089,7 @@ function RightSidebar({
     const renderStructureBuilder = () => {
         const hasSections = sections && sections.length > 0;
         const isBlockSelected = hasSections && sections.some(s => s.id === activeSectionId);
-        
+
         if (isBlockSelected) {
             return (
                 <div className="flex flex-col items-center justify-center h-56 text-center px-6 animate-in fade-in zoom-in-95 duration-500 ease-out bg-slate-900/30 rounded-3xl border border-slate-800/50 shadow-inner">
@@ -2169,17 +2140,15 @@ function RightSidebar({
                                     key={block.type}
                                     type="button"
                                     onClick={() => onAddSection && onAddSection(block.type)}
-                                    className={`p-3 rounded-xl border flex flex-col items-center justify-center gap-2 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md cursor-pointer group text-center ${
-                                        isLight 
-                                            ? 'bg-white border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 text-slate-700' 
-                                            : 'bg-slate-900/60 backdrop-blur-md border-slate-800 hover:border-blue-500/60 hover:bg-slate-800/80 text-slate-300'
-                                    }`}
+                                    className={`p-3 rounded-xl border flex flex-col items-center justify-center gap-2 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md cursor-pointer group text-center ${isLight
+                                        ? 'bg-white border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 text-slate-700'
+                                        : 'bg-slate-900/60 backdrop-blur-md border-slate-800 hover:border-blue-500/60 hover:bg-slate-800/80 text-slate-300'
+                                        }`}
                                 >
-                                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
-                                        isLight 
-                                            ? 'bg-slate-100 group-hover:bg-blue-100 text-slate-600 group-hover:text-blue-600' 
-                                            : 'bg-slate-800/80 group-hover:bg-blue-900/40 text-slate-400 group-hover:text-blue-400'
-                                    }`}>
+                                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${isLight
+                                        ? 'bg-slate-100 group-hover:bg-blue-100 text-slate-600 group-hover:text-blue-600'
+                                        : 'bg-slate-800/80 group-hover:bg-blue-900/40 text-slate-400 group-hover:text-blue-400'
+                                        }`}>
                                         <IconComponent className="w-4 h-4" />
                                     </div>
                                     <span className="text-[11px] font-medium tracking-tight leading-tight line-clamp-1">{block.label}</span>
@@ -2217,13 +2186,13 @@ function RightSidebar({
             { id: "template21", name: "Dark Monolith", visual: <div className="w-full h-20 bg-[#0a0a0a] p-2.5 flex items-end justify-between"><div className="space-y-1"><div className="w-10 h-2 bg-white"></div><div className="w-8 h-1.5 bg-zinc-600"></div></div><div className="w-6 h-10 bg-zinc-800 rounded-sm"></div></div> },
             { id: "template22", name: "Research Academic", visual: <div className="w-full h-20 bg-[#f8fafc] grid grid-cols-3"><div className="bg-slate-900 p-1.5 flex items-end"><div className="w-5 h-1 bg-amber-300"></div></div><div className="col-span-2 p-2 flex flex-col justify-center gap-1"><div className="w-12 h-1.5 bg-slate-800"></div><div className="w-9 h-1 bg-indigo-600"></div></div></div> },
         ];
-        
+
         const currentTemplate = userData?.frontpageTemplate || "template1";
 
         return (
             <div className="space-y-6 animate-in fade-in zoom-in-95 duration-500 ease-out pb-20">
                 <div className="flex items-center justify-between mb-4 border-b pb-4 border-slate-800/50">
-                    <span className={`text-[11px] font-black uppercase tracking-widest flex items-center gap-2 ${isLight ? 'text-slate-800' : 'text-slate-200'}`}> 
+                    <span className={`text-[11px] font-black uppercase tracking-widest flex items-center gap-2 ${isLight ? 'text-slate-800' : 'text-slate-200'}`}>
                         <LayoutTemplate className="w-4 h-4 text-blue-500" /> {templates.length} Frontpage Layouts
                     </span>
                     <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
@@ -2238,11 +2207,10 @@ function RightSidebar({
                         <button
                             key={tpl.id}
                             onClick={() => onTemplateChange && onTemplateChange(tpl.id)}
-                            className={`rounded-2xl border overflow-hidden flex flex-col transition-all duration-300 hover:-translate-y-1 hover:shadow-xl cursor-pointer group ${
-                                currentTemplate === tpl.id
-                                    ? (isLight ? 'border-blue-500 shadow-[0_4px_20px_rgba(37,99,235,0.2)] ring-2 ring-blue-500' : 'border-blue-500 shadow-[0_4px_20px_rgba(59,130,246,0.4)] ring-2 ring-blue-500')
-                                    : (isLight ? 'border-slate-200 hover:border-blue-300 bg-white' : 'border-slate-800 hover:border-blue-500/50 bg-slate-900/40')
-                            }`}
+                            className={`rounded-2xl border overflow-hidden flex flex-col transition-all duration-300 hover:-translate-y-1 hover:shadow-xl cursor-pointer group ${currentTemplate === tpl.id
+                                ? (isLight ? 'border-blue-500 shadow-[0_4px_20px_rgba(37,99,235,0.2)] ring-2 ring-blue-500' : 'border-blue-500 shadow-[0_4px_20px_rgba(59,130,246,0.4)] ring-2 ring-blue-500')
+                                : (isLight ? 'border-slate-200 hover:border-blue-300 bg-white' : 'border-slate-800 hover:border-blue-500/50 bg-slate-900/40')
+                                }`}
                         >
                             {tpl.visual}
                             <div className={`p-2.5 sm:p-3 w-full flex items-center justify-between ${currentTemplate === tpl.id ? (isLight ? 'bg-blue-50' : 'bg-blue-900/30') : ''}`}>
@@ -2268,17 +2236,17 @@ function RightSidebar({
     ];
 
     return (
-        <div className={`h-full w-full flex flex-col transition-colors duration-500 ${isSystem ? 'bg-[#0c051a]/95 backdrop-blur-2xl' : (isLight ? 'bg-slate-50/50 backdrop-blur-xl' : 'bg-[#0B0C10]/80 backdrop-blur-2xl')}`}>
+        <div className={`h-full w-full flex flex-col transition-colors duration-500 ${isSystem ? 'bg-[#7f4bb3]/95 backdrop-blur-2xl' : (isLight ? 'bg-slate-50/50 backdrop-blur-xl' : 'bg-[#0B0C10]/80 backdrop-blur-2xl')}`}>
             {/* Top Inspector / Studio Header */}
             <div className={`px-2.5 sm:px-3 py-2 border-b shrink-0 space-y-2 min-w-0 ${
                 isSystem
-                    ? 'border-[#7c00ff]/30 bg-[#0e0720]/90 backdrop-blur-xl'
+                    ? 'border-white/20 bg-[#7340a5]/95 backdrop-blur-xl'
                     : (isLight ? 'border-slate-200/90 bg-white/90 backdrop-blur-xl' : 'border-white/10 bg-[#0b0f19]/90 backdrop-blur-xl')
             }`}>
                 <div className="flex items-center justify-between gap-1.5 min-w-0">
                     <div className={`flex items-center p-0.5 rounded-xl border text-xs font-semibold min-w-0 flex-1 ${
                         isSystem
-                            ? 'border-[#7c00ff]/30 bg-[#120826]/90'
+                            ? 'border-white/25 bg-[#653496]/90'
                             : (isLight ? 'border-slate-200 bg-slate-100/90' : 'border-slate-800/80 bg-slate-900/80')
                     }`}>
                         <button
@@ -2287,11 +2255,10 @@ function RightSidebar({
                                 setStudioViewMode('tool');
                                 if (onSelectTool) onSelectTool('structure');
                             }}
-                            className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg transition-all cursor-pointer text-[11px] whitespace-nowrap ${
-                                !isSpecializedTool && effectiveStudioViewMode !== 'chat'
-                                    ? (isLight ? 'bg-white text-indigo-700 shadow-xs font-bold' : 'bg-indigo-600 text-white shadow-xs font-bold')
-                                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                            }`}
+                            className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg transition-all cursor-pointer text-[11px] whitespace-nowrap ${!isSpecializedTool && effectiveStudioViewMode !== 'chat'
+                                ? (isLight ? 'bg-white text-indigo-700 shadow-xs font-bold' : 'bg-indigo-600 text-white shadow-xs font-bold')
+                                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                                }`}
                         >
                             <Sliders className="w-3 h-3 shrink-0" />
                             <span>Inspector</span>
@@ -2302,19 +2269,17 @@ function RightSidebar({
                                 setStudioViewMode('chat');
                                 if (onSelectTool) onSelectTool('activity_log');
                             }}
-                            className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg transition-all cursor-pointer text-[11px] whitespace-nowrap ${
-                                effectiveStudioViewMode === 'chat'
-                                    ? (isLight ? 'bg-white text-indigo-700 shadow-xs font-bold' : 'bg-indigo-600 text-white shadow-xs font-bold')
-                                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                            }`}
+                            className={`flex-1 flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg transition-all cursor-pointer text-[11px] whitespace-nowrap ${effectiveStudioViewMode === 'chat'
+                                ? (isLight ? 'bg-white text-indigo-700 shadow-xs font-bold' : 'bg-indigo-600 text-white shadow-xs font-bold')
+                                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                                }`}
                         >
                             <MessageSquare className="w-3 h-3 shrink-0" />
                             <span>AI Chat</span>
                         </button>
                         {isSpecializedTool && (
-                            <span className={`px-2 py-1 rounded-lg text-[10px] font-bold truncate ${
-                                isLight ? 'bg-indigo-50 text-indigo-700' : 'bg-indigo-500/20 text-indigo-300'
-                            }`}>
+                            <span className={`px-2 py-1 rounded-lg text-[10px] font-bold truncate ${isLight ? 'bg-indigo-50 text-indigo-700' : 'bg-indigo-500/20 text-indigo-300'
+                                }`}>
                                 {({
                                     generator: 'Generator',
                                     matcher: 'Matcher',
@@ -2334,11 +2299,10 @@ function RightSidebar({
                             type="button"
                             onClick={onClose}
                             title="Close Inspector Panel"
-                            className={`p-1.5 rounded-xl transition-all cursor-pointer flex items-center border shrink-0 ${
-                                isLight
-                                    ? 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-600'
-                                    : 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-slate-400 hover:text-white'
-                            }`}
+                            className={`p-1.5 rounded-xl transition-all cursor-pointer flex items-center border shrink-0 ${isLight
+                                ? 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-600'
+                                : 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-slate-400 hover:text-white'
+                                }`}
                             aria-label="Close Studio Panel"
                         >
                             <X className="w-3.5 h-3.5 shrink-0" />
@@ -2358,15 +2322,14 @@ function RightSidebar({
                                         key={tab.id}
                                         type="button"
                                         onClick={() => setInspectorTab(tab.id)}
-                                        className={`flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-lg border text-[10px] font-semibold transition-colors cursor-pointer ${
-                                            active
-                                                ? isLight
-                                                    ? 'bg-indigo-50 border-indigo-300 text-indigo-700'
-                                                    : 'bg-indigo-600/25 border-indigo-500/50 text-indigo-300'
-                                                : isLight
-                                                    ? 'bg-white border-slate-200/80 text-slate-500 hover:text-slate-800'
-                                                    : 'bg-slate-900/50 border-slate-800 text-slate-400 hover:text-slate-200'
-                                        }`}
+                                        className={`flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-lg border text-[10px] font-semibold transition-colors cursor-pointer ${active
+                                            ? isLight
+                                                ? 'bg-indigo-50 border-indigo-300 text-indigo-700'
+                                                : 'bg-indigo-600/25 border-indigo-500/50 text-indigo-300'
+                                            : isLight
+                                                ? 'bg-white border-slate-200/80 text-slate-500 hover:text-slate-800'
+                                                : 'bg-slate-900/50 border-slate-800 text-slate-400 hover:text-slate-200'
+                                            }`}
                                     >
                                         <Icon className="w-3 h-3 shrink-0" />
                                         <span className="truncate">{tab.label}</span>
@@ -2397,11 +2360,10 @@ function RightSidebar({
                     <button
                         type="button"
                         onClick={() => onSelectTool && onSelectTool('structure')}
-                        className={`w-full flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg border text-[11px] font-medium cursor-pointer ${
-                            isLight
-                                ? 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                                : 'bg-slate-900/60 border-slate-800 text-slate-300 hover:bg-slate-800'
-                        }`}
+                        className={`w-full flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg border text-[11px] font-medium cursor-pointer ${isLight
+                            ? 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                            : 'bg-slate-900/60 border-slate-800 text-slate-300 hover:bg-slate-800'
+                            }`}
                     >
                         <ArrowLeft className="w-3 h-3" />
                         <span>Back to Contextual Inspector</span>
@@ -2515,7 +2477,7 @@ function RightSidebar({
             {/* AI Copilot Response Bar (Smooth Sleek Design) */}
             <div className={`shrink-0 border-t p-2.5 sm:p-3.5 pb-3 sm:pb-3.5 mb-[env(safe-area-inset-bottom,0px)] flex flex-col gap-1.5 sm:gap-2 z-10 transition-colors duration-300 ${
                 isSystem 
-                    ? 'border-[#7c00ff]/20 bg-[#0e0720]/95 backdrop-blur-2xl' 
+                    ? 'border-white/20 bg-[#7340a5]/95 backdrop-blur-2xl' 
                     : isLight 
                         ? 'border-slate-200/80 bg-white/95 backdrop-blur-xl' 
                         : 'border-white/10 bg-[#0b0f19]/95 backdrop-blur-2xl'
@@ -2524,7 +2486,7 @@ function RightSidebar({
                     onSubmit={handleSendMessage} 
                     className={`relative flex items-center w-full rounded-2xl px-2 py-1 sm:py-1.5 transition-all duration-200 border ${
                         isSystem 
-                            ? 'bg-[#150a2e]/90 border-[#7c00ff]/30 focus-within:border-[#7c00ff]/70 shadow-[0_2px_12px_rgba(124,0,255,0.12)]' 
+                            ? 'bg-[#653496]/90 border-white/25 focus-within:border-white/60 shadow-sm' 
                             : isLight 
                                 ? 'bg-white border-slate-200/90 shadow-sm focus-within:border-blue-400 focus-within:shadow-[0_4px_16px_rgba(37,99,235,0.08)]' 
                                 : 'bg-[#0f172a] border-slate-800 shadow-sm focus-within:border-blue-500/60 focus-within:shadow-[0_4px_16px_rgba(59,130,246,0.12)]'
@@ -2544,7 +2506,7 @@ function RightSidebar({
                         title="Attach Document or Image"
                         className={`p-1.5 sm:p-2 rounded-xl transition-all duration-200 cursor-pointer flex items-center justify-center shrink-0 ${
                             isSystem 
-                                ? 'text-purple-300/70 hover:text-purple-200 hover:bg-[#7c00ff]/20' 
+                                ? 'text-purple-100/80 hover:text-white hover:bg-white/15' 
                                 : isLight 
                                     ? 'text-slate-400 hover:text-blue-600 hover:bg-slate-100' 
                                     : 'text-slate-400 hover:text-blue-400 hover:bg-white/5'
@@ -2561,24 +2523,24 @@ function RightSidebar({
                         disabled={isProcessing}
                         className={`w-full text-xs sm:text-[13px] px-2 py-1 sm:py-1.5 outline-none bg-transparent font-medium border-0 ring-0 focus:ring-0 focus:outline-none transition-colors ${
                             isSystem 
-                                ? 'text-slate-100 placeholder-purple-300/40' 
+                                ? 'text-white placeholder-purple-100/60' 
                                 : isLight 
                                     ? 'text-slate-800 placeholder-slate-400' 
                                     : 'text-slate-200 placeholder-slate-500'
                         }`}
                     />
 
-                    <button 
-                        type="submit" 
+                    <button
+                        type="submit"
                         disabled={isProcessing || !chatInput.trim()}
                         title="Send to AI Studio"
                         className={`p-1.5 sm:p-2 rounded-xl transition-all duration-200 cursor-pointer flex items-center justify-center shrink-0 ${
                             chatInput.trim()
                                 ? (isSystem 
-                                    ? 'bg-gradient-to-r from-[#7c00ff] to-[#a855f7] text-white shadow-md shadow-purple-900/40 hover:scale-105 active:scale-95' 
+                                    ? 'bg-[#5d2c91] border border-white/30 text-white shadow-md hover:scale-105 active:scale-95' 
                                     : 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-900/40 hover:scale-105 active:scale-95')
                                 : (isSystem
-                                    ? 'text-purple-400/40 hover:text-purple-300/60'
+                                    ? 'text-purple-100/45 hover:text-white/80'
                                     : isLight 
                                         ? 'text-slate-300 hover:text-slate-400' 
                                         : 'text-slate-600 hover:text-slate-400')

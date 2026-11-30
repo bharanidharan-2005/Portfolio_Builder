@@ -94,7 +94,7 @@ function PreviewRouteWrapper({ isSubdomainPreview, subdomainUsername }) {
     }
 
     return (
-        <div className={`min-h-screen ${themeMode === 'light' ? 'bg-slate-50' : 'bg-slate-950'}`}>
+        <div className={`min-h-screen ${themeMode === 'light' ? 'bg-slate-50' : themeMode === 'system' ? 'bg-[#9a66cb]' : 'bg-slate-950'}`}>
             <Suspense fallback={<PortfolioSkeleton themeMode={themeMode} isPreview={true} />}>
                 <WorkspaceProvider isPublicPreview={true} previewUserData={{ name: publicUsername, code: publicToken }}>
                     <WorkspaceLayout />
@@ -132,7 +132,7 @@ function MainApp() {
 
     return (
         <BrowserRouter>
-            <div className={`min-h-screen ${themeMode === 'light' ? 'bg-slate-50' : 'bg-slate-950'}`}>
+            <div className={`min-h-screen ${themeMode === 'light' ? 'bg-slate-50' : themeMode === 'system' ? 'bg-[#9a66cb]' : 'bg-slate-950'}`}>
                 <Routes>
                     <Route path="/" element={
                         isAuthenticated ? (

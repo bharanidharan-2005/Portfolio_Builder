@@ -255,6 +255,14 @@ test("Visual Studio editor upgrades preserve single renderer, Escape cancel, und
 
   const settingsSrc = fs.readFileSync(path.join(FRONTEND_ROOT, "src/components/workspace/SettingsModal.jsx"), "utf8");
   assert.ok(settingsSrc.includes("versions/"), "SettingsModal must connect to portfolio version history API");
+  assert.ok(!settingsSrc.includes("Blue-Violet (#7c00ff)"), "SettingsModal System card must not expose raw hex color code");
+  assert.ok(settingsSrc.includes("#9a66cb"), "SettingsModal System card must use uploaded #9a66cb swatch color");
+
+  const appContextSrc = fs.readFileSync(path.join(FRONTEND_ROOT, "src/context/AppContext.jsx"), "utf8");
+  assert.ok(appContextSrc.includes("theme-system"), "AppContext must apply .theme-system class when System theme is active");
+  assert.ok(indexCss.includes(".theme-system"), "index.css must style the System (#9a66cb) UI appearance theme");
+  assert.ok(indexCss.includes("--color-canvas-bg: #9a66cb"), "index.css must map System canvas background to #9a66cb");
+  assert.ok(indexCss.includes(".theme-system .aurabuild-canvas"), "index.css must isolate portfolio preview artwork inside .theme-system");
 
   assert.ok(dashSrc.includes("duplicate/"), "DashboardPage must connect to portfolio duplicate API");
   assert.ok(dashSrc.includes("Career Onboarding Profile"), "DashboardPage must provide guided career onboarding");

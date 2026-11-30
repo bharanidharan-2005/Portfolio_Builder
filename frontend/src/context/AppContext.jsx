@@ -10,10 +10,7 @@ import {
 const AppContext = createContext();
 
 function resolveEffectiveTheme(setting) {
-    if (setting === 'light' || setting === 'dark') return setting;
-    if (typeof window !== 'undefined' && window.matchMedia) {
-        return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-    }
+    if (setting === 'light' || setting === 'dark' || setting === 'system') return setting;
     return 'dark';
 }
 
@@ -96,10 +93,11 @@ export function AppProvider({ children }) {
 
     useEffect(() => {
         localStorage.setItem("aurabuild_workspace_theme", themeSetting);
+        document.documentElement.classList.remove('theme-light', 'theme-system');
         if (themeMode === 'light') {
             document.documentElement.classList.add('theme-light');
-        } else {
-            document.documentElement.classList.remove('theme-light');
+        } else if (themeMode === 'system') {
+            document.documentElement.classList.add('theme-system');
         }
     }, [themeSetting, themeMode]);
 
@@ -168,7 +166,12 @@ export function AppProvider({ children }) {
     }, [isAuthenticated]);
 
     const toggleTheme = () => {
-        setThemeSetting(prev => (resolveEffectiveTheme(prev) === "light" ? "dark" : "light"));
+        setThemeSetting(prev => {
+            const cur = resolveEffectiveTheme(prev);
+            if (cur === "light") return "dark";
+            if (cur === "dark") return "system";
+            return "light";
+        });
     };
 
     const login = (data) => {

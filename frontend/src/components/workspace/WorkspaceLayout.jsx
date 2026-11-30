@@ -439,7 +439,7 @@ export default function WorkspaceLayout() {
       ref={workspaceRootRef}
       className={`h-[100dvh] w-full flex flex-col overflow-hidden select-none transition-colors duration-500 font-inter relative ${
         isSystem
-          ? "bg-[#080314] text-slate-100"
+          ? "bg-[#9a66cb] text-white"
           : isLight
             ? "bg-slate-50 text-slate-800"
             : "bg-slate-950 text-slate-200"
@@ -448,7 +448,7 @@ export default function WorkspaceLayout() {
       {(themeMode === "dark" || isSystem) && (
         <div
           className={`fixed inset-0 z-0 pointer-events-none overflow-hidden ${
-            isSystem ? "bg-[#080314]" : "bg-slate-950"
+            isSystem ? "bg-gradient-to-br from-[#9a66cb] via-[#8d57bf] to-[#7a45ad]" : "bg-slate-950"
           }`}
         >
           <Suspense fallback={null}>
@@ -535,7 +535,7 @@ export default function WorkspaceLayout() {
               isLeftOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
             } ${
               isSystem
-                ? "bg-[#0c051a]/95 backdrop-blur-2xl border-r border-[#7c00ff]/25"
+                ? "bg-[#7f4bb3]/95 backdrop-blur-2xl border-r border-white/20 text-white"
                 : isLight
                   ? "bg-white border-r border-slate-200"
                   : "bg-[#0B0F19]/95 backdrop-blur-2xl border-r border-white/10"
@@ -586,7 +586,7 @@ export default function WorkspaceLayout() {
         <main
           onClick={() => !isPublicPreview && setActiveSectionId(null)}
           className={`flex-1 min-w-0 h-full flex flex-col relative z-10 overflow-hidden ${
-            isSystem ? "bg-[#06020c]" : isLight ? "bg-slate-100/70" : "bg-transparent"
+            isSystem ? "bg-[#9a66cb]/85" : isLight ? "bg-slate-100/70" : "bg-transparent"
           }`}
         >
           {!isPublicPreview && !isRightOpen && (
@@ -596,7 +596,7 @@ export default function WorkspaceLayout() {
               title="Open Inspector Panel"
               className={`hidden lg:flex absolute top-1/2 -translate-y-1/2 right-0 z-20 text-white py-2.5 px-2 rounded-l-2xl shadow-2xl items-center gap-1 text-xs font-bold transition-all cursor-pointer hover:pl-3 ${
                 isSystem
-                  ? "bg-[#7c00ff] hover:bg-[#6b00dc] border border-r-0 border-[#7c00ff]/60"
+                  ? "bg-[#6b399e] hover:bg-[#5c2e8c] border border-r-0 border-white/30"
                   : "bg-indigo-600 hover:bg-indigo-500 border border-r-0 border-indigo-400/30"
               }`}
             >
@@ -782,7 +782,7 @@ export default function WorkspaceLayout() {
                 : "w-0 border-l-0 translate-x-full lg:translate-x-0 opacity-0 pointer-events-none"
             } ${
               isSystem
-                ? "bg-[#0c051a]/95 backdrop-blur-2xl border-l border-[#7c00ff]/25"
+                ? "bg-[#7f4bb3]/95 backdrop-blur-2xl border-l border-white/20 text-white"
                 : isLight
                   ? "bg-white border-slate-200"
                   : "bg-[#0B0F19]/95 backdrop-blur-2xl border-white/10"
