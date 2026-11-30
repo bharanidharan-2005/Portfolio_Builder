@@ -342,7 +342,7 @@ export default function WorkspaceLayout() {
     (newTheme) => {
       setUserData((prev) => ({ ...prev, theme: newTheme }));
       if (!isPublicPreview && updatePortfolioSettings) {
-        updatePortfolioSettings({ theme: newTheme }).catch(() => {});
+        updatePortfolioSettings({ theme: newTheme }).catch(() => { });
       }
     },
     [setUserData, isPublicPreview, updatePortfolioSettings]
@@ -356,7 +356,7 @@ export default function WorkspaceLayout() {
         localStorage.setItem("aurabuild_frontpage_default", newTpl);
       }
       if (!isPublicPreview && updatePortfolioSettings) {
-        updatePortfolioSettings({ frontpageTemplate: newTpl }).catch(() => {});
+        updatePortfolioSettings({ frontpageTemplate: newTpl }).catch(() => { });
       }
       const heroSec = sections.find((s) => s.section_type === "hero");
       if (heroSec && handleUpdateSectionContent) {
@@ -384,7 +384,7 @@ export default function WorkspaceLayout() {
   const handleRenamePortfolio = useCallback(
     (newTitle) => {
       if (!isPublicPreview && updatePortfolioSettings) {
-        updatePortfolioSettings({ title: newTitle }).catch(() => {});
+        updatePortfolioSettings({ title: newTitle }).catch(() => { });
       }
     },
     [isPublicPreview, updatePortfolioSettings]
@@ -437,19 +437,17 @@ export default function WorkspaceLayout() {
   return (
     <div
       ref={workspaceRootRef}
-      className={`h-[100dvh] w-full flex flex-col overflow-hidden select-none transition-colors duration-500 font-inter relative ${
-        isSystem
+      className={`h-[100dvh] w-full flex flex-col overflow-hidden select-none transition-colors duration-500 font-inter relative ${isSystem
           ? "bg-[#9a66cb] text-white"
           : isLight
             ? "bg-slate-50 text-slate-800"
             : "bg-slate-950 text-slate-200"
-      }`}
+        }`}
     >
       {(themeMode === "dark" || isSystem) && (
         <div
-          className={`fixed inset-0 z-0 pointer-events-none overflow-hidden ${
-            isSystem ? "bg-gradient-to-br from-[#9a66cb] via-[#8d57bf] to-[#7a45ad]" : "bg-slate-950"
-          }`}
+          className={`fixed inset-0 z-0 pointer-events-none overflow-hidden ${isSystem ? "bg-gradient-to-br from-[#9a66cb] via-[#8d57bf] to-[#7a45ad]" : "bg-slate-950"
+            }`}
         >
           <Suspense fallback={null}>
             <ThreeBackground theme="dark" />
@@ -529,17 +527,14 @@ export default function WorkspaceLayout() {
         {!isPublicPreview && (
           <aside
             style={isLeftPinned ? { "--panel-left-w": `${leftWidth}px` } : undefined}
-            className={`fixed lg:relative left-0 top-13 lg:top-0 bottom-0 h-[calc(100dvh-3.25rem)] lg:h-full group shrink-0 transition-transform duration-300 w-[280px] max-w-[88vw] lg:max-w-none flex flex-col ${
-              isLeftPinned ? "lg:w-[var(--panel-left-w)]" : "lg:w-16 lg:hover:w-72"
-            } overflow-hidden z-40 shadow-2xl ${
-              isLeftOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
-            } ${
-              isSystem
-                ? "bg-[#7f4bb3]/95 backdrop-blur-2xl border-r border-white/20 text-white"
+            className={`fixed lg:relative left-0 top-13 lg:top-0 bottom-0 h-[calc(100dvh-3.25rem)] lg:h-full group shrink-0 transition-transform duration-300 w-[280px] max-w-[88vw] lg:max-w-none flex flex-col ${isLeftPinned ? "lg:w-[var(--panel-left-w)]" : "lg:w-16 lg:hover:w-72"
+              } overflow-hidden z-40 shadow-2xl ${isLeftOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+              } ${isSystem
+                ? "bg-[#4d2278] border-r border-white/25 text-white"
                 : isLight
                   ? "bg-white border-r border-slate-200"
                   : "bg-[#0B0F19]/95 backdrop-blur-2xl border-r border-white/10"
-            }`}
+              }`}
           >
             <LeftSidebar
               pages={pages}
@@ -586,7 +581,7 @@ export default function WorkspaceLayout() {
         <main
           onClick={() => !isPublicPreview && setActiveSectionId(null)}
           className={`flex-1 min-w-0 h-full flex flex-col relative z-10 overflow-hidden ${
-            isSystem ? "bg-[#9a66cb]/85" : isLight ? "bg-slate-100/70" : "bg-transparent"
+            isSystem ? "bg-[#9a66cb]" : isLight ? "bg-slate-100/70" : "bg-transparent"
           }`}
         >
           {!isPublicPreview && !isRightOpen && (
@@ -594,11 +589,10 @@ export default function WorkspaceLayout() {
               type="button"
               onClick={handleOpenRight}
               title="Open Inspector Panel"
-              className={`hidden lg:flex absolute top-1/2 -translate-y-1/2 right-0 z-20 text-white py-2.5 px-2 rounded-l-2xl shadow-2xl items-center gap-1 text-xs font-bold transition-all cursor-pointer hover:pl-3 ${
-                isSystem
-                  ? "bg-[#6b399e] hover:bg-[#5c2e8c] border border-r-0 border-white/30"
+              className={`hidden lg:flex absolute top-1/2 -translate-y-1/2 right-0 z-20 text-white py-2.5 px-2 rounded-l-2xl shadow-2xl items-center gap-1 text-xs font-bold transition-all cursor-pointer hover:pl-3 ${isSystem
+                  ? "bg-[#3d1961] hover:bg-[#311250] border border-r-0 border-white/35"
                   : "bg-indigo-600 hover:bg-indigo-500 border border-r-0 border-indigo-400/30"
-              }`}
+                }`}
             >
               <ChevronLeft className="w-4 h-4" />
               <span>Inspector</span>
@@ -607,21 +601,18 @@ export default function WorkspaceLayout() {
 
           <div
             id="workspace-scroll-container"
-            className={`flex-1 min-w-0 overflow-y-auto overflow-x-hidden w-full h-full ${
-              !isPublicPreview ? "p-2 sm:p-4 lg:p-6 pb-20 lg:pb-8" : "p-0"
-            } [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]`}
+            className={`flex-1 min-w-0 overflow-y-auto overflow-x-hidden w-full h-full ${!isPublicPreview ? "p-2 sm:p-4 lg:p-6 pb-20 lg:pb-8" : "p-0"
+              } [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]`}
           >
             <div
-              className={`w-full min-w-0 transition-all duration-300 ${
-                !isPublicPreview ? "max-w-[1440px] mx-auto" : ""
-              }`}
+              className={`w-full min-w-0 transition-all duration-300 ${!isPublicPreview ? "max-w-[1440px] mx-auto" : ""
+                }`}
             >
               {activeTool === "templates" ? (
                 <div className="w-full rounded-2xl overflow-hidden shadow-2xl border border-indigo-500/30 flex flex-col mb-12">
                   <div
-                    className={`p-3 sm:p-4 border-b flex flex-wrap items-center justify-between gap-2 z-20 ${
-                      isLight ? "bg-white border-slate-200" : "bg-slate-900/90 backdrop-blur-md border-slate-800"
-                    }`}
+                    className={`p-3 sm:p-4 border-b flex flex-wrap items-center justify-between gap-2 z-20 ${isLight ? "bg-white border-slate-200" : "bg-slate-900/90 backdrop-blur-md border-slate-800"
+                      }`}
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
@@ -691,11 +682,10 @@ export default function WorkspaceLayout() {
           {!isPublicPreview && (
             <nav
               aria-label="Mobile studio panels"
-              className={`lg:hidden fixed bottom-0 inset-x-0 z-30 border-t px-2 py-1.5 flex items-center justify-around gap-1 backdrop-blur-xl ${
-                isLight
+              className={`lg:hidden fixed bottom-0 inset-x-0 z-30 border-t px-2 py-1.5 flex items-center justify-around gap-1 backdrop-blur-xl ${isLight
                   ? "bg-white/95 border-slate-200 text-slate-700"
                   : "bg-[#0B0F19]/95 border-slate-800 text-slate-300"
-              }`}
+                }`}
             >
               <button
                 type="button"
@@ -703,9 +693,8 @@ export default function WorkspaceLayout() {
                   setIsRightOpen(false);
                   setIsLeftOpen(true);
                 }}
-                className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-lg text-[10px] font-semibold cursor-pointer ${
-                  isLeftOpen ? "text-indigo-500" : ""
-                }`}
+                className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-lg text-[10px] font-semibold cursor-pointer ${isLeftOpen ? "text-indigo-500" : ""
+                  }`}
               >
                 <Layers className="w-4 h-4" />
                 <span>Sections</span>
@@ -716,9 +705,8 @@ export default function WorkspaceLayout() {
                   setIsLeftOpen(false);
                   setIsRightOpen(false);
                 }}
-                className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-lg text-[10px] font-semibold cursor-pointer ${
-                  !isLeftOpen && !isRightOpen ? "text-indigo-500" : ""
-                }`}
+                className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-lg text-[10px] font-semibold cursor-pointer ${!isLeftOpen && !isRightOpen ? "text-indigo-500" : ""
+                  }`}
               >
                 <Monitor className="w-4 h-4" />
                 <span>Canvas</span>
@@ -730,9 +718,8 @@ export default function WorkspaceLayout() {
                   setActiveTool("structure");
                   setIsRightOpen(true);
                 }}
-                className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-lg text-[10px] font-semibold cursor-pointer ${
-                  isRightOpen && activeTool !== "activity_log" ? "text-indigo-500" : ""
-                }`}
+                className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-lg text-[10px] font-semibold cursor-pointer ${isRightOpen && activeTool !== "activity_log" ? "text-indigo-500" : ""
+                  }`}
               >
                 <Sliders className="w-4 h-4" />
                 <span>Inspector</span>
@@ -744,9 +731,8 @@ export default function WorkspaceLayout() {
                   setActiveTool("activity_log");
                   setIsRightOpen(true);
                 }}
-                className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-lg text-[10px] font-semibold cursor-pointer ${
-                  isRightOpen && activeTool === "activity_log" ? "text-indigo-500" : ""
-                }`}
+                className={`flex flex-col items-center gap-0.5 px-2.5 py-1 rounded-lg text-[10px] font-semibold cursor-pointer ${isRightOpen && activeTool === "activity_log" ? "text-indigo-500" : ""
+                  }`}
               >
                 <Sparkles className="w-4 h-4" />
                 <span>AI</span>
@@ -776,17 +762,15 @@ export default function WorkspaceLayout() {
         {!isPublicPreview && (
           <aside
             style={isRightOpen ? { "--panel-right-w": `${rightWidth}px` } : undefined}
-            className={`fixed lg:relative right-0 top-13 lg:top-0 bottom-0 h-[calc(100dvh-3.25rem)] lg:h-full shrink-0 border-l transition-all duration-300 ease-in-out z-40 shadow-2xl overflow-hidden flex flex-col ${
-              isRightOpen
+            className={`fixed lg:relative right-0 top-13 lg:top-0 bottom-0 h-[calc(100dvh-3.25rem)] lg:h-full shrink-0 border-l transition-all duration-300 ease-in-out z-40 shadow-2xl overflow-hidden flex flex-col ${isRightOpen
                 ? "w-[90vw] sm:w-[360px] lg:w-[var(--panel-right-w)] max-w-[440px] translate-x-0 opacity-100"
                 : "w-0 border-l-0 translate-x-full lg:translate-x-0 opacity-0 pointer-events-none"
-            } ${
-              isSystem
-                ? "bg-[#7f4bb3]/95 backdrop-blur-2xl border-l border-white/20 text-white"
+              } ${isSystem
+                ? "bg-[#4d2278] border-l border-white/25 text-white"
                 : isLight
                   ? "bg-white border-slate-200"
                   : "bg-[#0B0F19]/95 backdrop-blur-2xl border-white/10"
-            }`}
+              }`}
           >
             <RightSidebar
               userData={userData}

@@ -132,13 +132,13 @@ export const TopNav = memo(function TopNav({
   };
 
   const surfaceCls = isSystem
-    ? "bg-[#6b399e]/85 border-white/25 hover:border-white/50 text-white"
+    ? "bg-[#3d1961] border-white/30 hover:border-white/55 text-white"
     : isLight
       ? "bg-slate-50 border-slate-200 hover:bg-slate-100 text-slate-700"
       : "bg-slate-900/70 border-slate-800 hover:bg-slate-800 text-slate-200";
 
   const popoverCls = isSystem
-    ? "bg-[#7440a7] border-white/30 shadow-2xl text-white"
+    ? "bg-[#451d6e] border-white/30 shadow-2xl text-white"
     : isLight
       ? "bg-white border-slate-200 shadow-xl"
       : "bg-[#0F172A] border-slate-700/80 shadow-xl";
@@ -147,7 +147,7 @@ export const TopNav = memo(function TopNav({
     <div
       className={`flex items-center justify-between gap-2 px-2.5 sm:px-4 border-b w-full h-full transition-colors ${
         isSystem
-          ? "bg-[#7b47af]/95 backdrop-blur-2xl border-white/25 text-white shadow-sm"
+          ? "bg-[#4d2278] border-white/25 text-white shadow-sm"
           : isLight
             ? "bg-white border-slate-200/90 shadow-xs text-slate-900"
             : "bg-[#0B0F19]/95 backdrop-blur-2xl border-slate-800/80 text-slate-100"
@@ -323,7 +323,7 @@ export const TopNav = memo(function TopNav({
           <div
             className={`hidden sm:flex items-center gap-0.5 p-0.5 rounded-lg border ${
               isSystem
-                ? "border-white/25 bg-[#6b399e]/85"
+                ? "border-white/30 bg-[#3d1961]"
                 : isLight
                   ? "border-slate-200 bg-slate-50"
                   : "border-slate-800 bg-slate-900/60"
@@ -475,7 +475,7 @@ export const TopNav = memo(function TopNav({
           <div
             className={`hidden md:flex items-center gap-0.5 p-0.5 rounded-lg border ${
               isSystem
-                ? "border-white/25 bg-[#6b399e]/85"
+                ? "border-white/30 bg-[#3d1961]"
                 : isLight
                   ? "border-slate-200 bg-slate-50"
                   : "border-slate-800 bg-slate-900/60"
@@ -518,7 +518,7 @@ export const TopNav = memo(function TopNav({
           <div
             className={`hidden lg:flex items-center gap-0.5 p-0.5 rounded-lg border ${
               isSystem
-                ? "border-white/25 bg-[#6b399e]/85"
+                ? "border-white/30 bg-[#3d1961]"
                 : isLight
                   ? "border-slate-200 bg-slate-50"
                   : "border-slate-800 bg-slate-900/60"
@@ -599,7 +599,7 @@ export const TopNav = memo(function TopNav({
           disabled={isPublishing}
           className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-white rounded-lg transition-all cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0 ${
             isSystem
-              ? "bg-[#5d2c91] hover:bg-[#4e227d] shadow-sm border border-white/30"
+              ? "bg-[#311250] hover:bg-[#270d42] shadow-sm border border-white/35 text-white"
               : isPublished
                 ? "bg-emerald-600 hover:bg-emerald-500 shadow-xs"
                 : "bg-indigo-600 hover:bg-indigo-500 shadow-xs"

@@ -511,7 +511,7 @@ export default function LandingPage() {
 
             {/* STICKY NAVBAR */}
             <header className={`sticky top-0 z-40 border-b backdrop-blur-md transition-colors ${
-                isSystem ? "bg-[#7f4bb3]/90 border-white/20" : isLight ? "bg-white/85 border-slate-200/80" : "bg-[#07090F]/85 border-slate-800/80"
+                isSystem ? "bg-[#4d2278] border-white/25" : isLight ? "bg-white/85 border-slate-200/80" : "bg-[#07090F]/85 border-slate-800/80"
                 }`}>
                 <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
                     <a href="#top" className="flex items-center gap-2 sm:gap-2.5 font-bold tracking-tight min-w-0 shrink-0">

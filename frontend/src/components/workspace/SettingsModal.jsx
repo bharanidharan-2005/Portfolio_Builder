@@ -120,14 +120,14 @@ export default function SettingsModal({ isOpen, onClose, userData, setUserData, 
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/75 backdrop-blur-md p-2.5 sm:p-4 animate-in fade-in duration-200">
             <div className={`rounded-2xl shadow-2xl max-w-3xl w-full flex flex-col md:flex-row overflow-hidden max-h-[92vh] h-[92vh] md:h-[540px] border animate-in zoom-in-95 ${
                 isSystem 
-                    ? 'bg-[#824eb5] border-white/25 shadow-[0_20px_60px_rgba(74,34,114,0.55)] text-white' 
+                    ? 'bg-[#4d2278] border-white/25 shadow-[0_20px_60px_rgba(38,11,66,0.6)] text-white' 
                     : (isLight ? 'bg-white border-slate-200 text-slate-800' : 'bg-[#0B0C10] border-slate-800 text-slate-100')
             }`}>
                 
                 {/* Settings Navigation Header / Sidebar */}
                 <div className={`w-full md:w-56 p-3 md:p-4 border-b md:border-b-0 md:border-r shrink-0 flex flex-col justify-between ${
                     isSystem 
-                        ? 'bg-[#7340a5] border-white/20' 
+                        ? 'bg-[#411a68] border-white/20' 
                         : (isLight ? 'bg-slate-50/50 border-slate-200' : 'bg-[#05050A] border-slate-800')
                 }`}>
                     <div>
@@ -206,7 +206,8 @@ export default function SettingsModal({ isOpen, onClose, userData, setUserData, 
                             : (isLight ? 'text-slate-400 hover:bg-slate-100 hover:text-slate-700' : 'text-slate-500 hover:bg-slate-800 hover:text-slate-200')
                     }`} aria-label="Close Settings">
                         <X className="w-5 h-5" />
-                    </button>                    <div className="p-3 sm:p-6 md:p-8 overflow-y-auto custom-scrollbar h-full min-w-0 w-full">
+                    </button>
+                    <div className="p-3 sm:p-6 md:p-8 overflow-y-auto custom-scrollbar h-full min-w-0 w-full">
                         {activeTab === "account" && (
                             <div className="space-y-6 animate-in slide-in-from-right-4 duration-300">
                                 <div>
@@ -248,7 +249,7 @@ export default function SettingsModal({ isOpen, onClose, userData, setUserData, 
                                             onChange={(e) => setLocalName(e.target.value)}
                                             className={`w-full max-w-md px-4 py-3 rounded-xl border text-sm font-semibold transition-all outline-none focus:ring-2 ${
                                                 isSystem 
-                                                    ? 'bg-[#6b3a9c] border-white/25 text-white focus:ring-white/30 focus:border-white/50' 
+                                                    ? 'bg-[#361458] border-white/25 text-white focus:ring-white/30 focus:border-white/50' 
                                                     : (isLight ? 'bg-white border-slate-300 text-slate-900 focus:ring-blue-500/30' : 'bg-[#111218] border-slate-700 text-slate-100 focus:ring-blue-500/30')
                                             }`} 
                                         />
@@ -261,14 +262,14 @@ export default function SettingsModal({ isOpen, onClose, userData, setUserData, 
                                             value={userData?.code || userData?.email || "Authenticated Session"} 
                                             className={`w-full max-w-md px-4 py-3 rounded-xl border text-sm font-mono opacity-85 cursor-default select-all ${
                                                 isSystem 
-                                                    ? 'bg-[#6b3a9c]/75 border-white/20 text-purple-100' 
+                                                    ? 'bg-[#361458]/75 border-white/20 text-purple-100' 
                                                     : (isLight ? 'bg-slate-100 border-slate-200 text-slate-600' : 'bg-slate-900/50 border-slate-800 text-slate-400')
                                             }`} 
                                         />
                                     </div>
 
                                     {/* Plan & AI Credit Allowance */}
-                                    <div className={`p-3.5 rounded-xl border max-w-md space-y-2 ${isSystem ? 'bg-[#7340a5] border-white/20' : (isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#111218] border-slate-800')}`}>
+                                    <div className={`p-3.5 rounded-xl border max-w-md space-y-2 ${isSystem ? 'bg-[#3d1961] border-white/20' : (isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#111218] border-slate-800')}`}>
                                         <div className="flex items-center justify-between text-xs">
                                             <span className={`font-bold uppercase tracking-wider ${isSystem ? 'text-white' : 'text-indigo-400'}`}>
                                                 {(userData?.plan || "free").toUpperCase()} Plan
@@ -295,14 +296,14 @@ export default function SettingsModal({ isOpen, onClose, userData, setUserData, 
                                                 value={currentPw}
                                                 onChange={(e) => setCurrentPw(e.target.value)}
                                                 placeholder="Current password"
-                                                className={`px-3 py-2.5 rounded-xl border text-xs outline-none ${isSystem ? 'bg-[#6b3a9c] border-white/25 text-white placeholder:text-purple-200/70' : (isLight ? 'bg-white border-slate-300 text-slate-900' : 'bg-[#111218] border-slate-700 text-slate-100')}`}
+                                                className={`px-3 py-2.5 rounded-xl border text-xs outline-none ${isSystem ? 'bg-[#361458] border-white/25 text-white placeholder:text-purple-200/70' : (isLight ? 'bg-white border-slate-300 text-slate-900' : 'bg-[#111218] border-slate-700 text-slate-100')}`}
                                             />
                                             <input
                                                 type="password"
                                                 value={newPw}
                                                 onChange={(e) => setNewPw(e.target.value)}
                                                 placeholder="New password (8+ chars)"
-                                                className={`px-3 py-2.5 rounded-xl border text-xs outline-none ${isSystem ? 'bg-[#6b3a9c] border-white/25 text-white placeholder:text-purple-200/70' : (isLight ? 'bg-white border-slate-300 text-slate-900' : 'bg-[#111218] border-slate-700 text-slate-100')}`}
+                                                className={`px-3 py-2.5 rounded-xl border text-xs outline-none ${isSystem ? 'bg-[#361458] border-white/25 text-white placeholder:text-purple-200/70' : (isLight ? 'bg-white border-slate-300 text-slate-900' : 'bg-[#111218] border-slate-700 text-slate-100')}`}
                                             />
                                         </div>
                                         <button
@@ -360,7 +361,7 @@ export default function SettingsModal({ isOpen, onClose, userData, setUserData, 
                                     {/* Public Portfolio URL Card */}
                                     <div className={`p-3.5 sm:p-5 border rounded-2xl flex flex-col gap-3 transition-all ${
                                         isSystem 
-                                            ? 'border-white/25 bg-[#7340a5] shadow-md' 
+                                            ? 'border-white/25 bg-[#3d1961] shadow-md' 
                                             : (isLight ? 'border-slate-200 bg-slate-50/80 shadow-xs' : 'border-slate-800 bg-[#111218]')
                                     }`}>
                                         {/* Card Top: Title, Status Badge & Desktop Quick Actions */}
@@ -626,7 +627,7 @@ export default function SettingsModal({ isOpen, onClose, userData, setUserData, 
                                     {/* Recruiter & Public Sharing Instructions */}
                                     <div className={`p-3.5 sm:p-5 rounded-2xl border text-xs leading-relaxed transition-all ${
                                         isSystem 
-                                            ? 'bg-[#7340a5] border-white/25 text-purple-100' 
+                                            ? 'bg-[#3d1961] border-white/25 text-purple-100' 
                                             : (isLight ? 'bg-blue-50/70 border-blue-200/80 text-slate-700' : 'bg-blue-950/20 border-blue-900/40 text-slate-300')
                                     }`}>
                                         <div className={`flex items-center gap-2 font-bold mb-2 ${isSystem ? 'text-white' : 'text-blue-500'}`}>
@@ -664,7 +665,7 @@ export default function SettingsModal({ isOpen, onClose, userData, setUserData, 
                                                 themeSetting === "light" 
                                                     ? 'border-blue-500 bg-blue-500/5 shadow-md shadow-blue-500/10' 
                                                     : (isSystem 
-                                                        ? 'border-white/20 bg-[#7340a5]/70 hover:border-white/45 hover:bg-white/15' 
+                                                        ? 'border-white/20 bg-[#3d1961]/70 hover:border-white/45 hover:bg-white/15' 
                                                         : (isLight ? 'border-slate-200 hover:border-slate-300 hover:bg-slate-50' : 'border-slate-800 hover:border-slate-700 hover:bg-slate-800/50'))
                                             }`}
                                         >
@@ -673,7 +674,7 @@ export default function SettingsModal({ isOpen, onClose, userData, setUserData, 
                                             </div>
                                             <div className="flex-1 sm:flex-initial">
                                                 <div className={`font-bold text-sm sm:text-base ${isSystem ? 'text-white' : (isLight ? 'text-slate-800' : 'text-slate-200')}`}>Light</div>
-                                                <div className={`text-xs mt-0.5 ${isSystem ? 'text-purple-100/80' : (isLight ? 'text-slate-500' : 'text-slate-400')}`}>Clean workspace</div>
+                                                <div className={`text-xs mt-0.5 ${isSystem ? 'text-purple-100' : (isLight ? 'text-slate-500' : 'text-slate-400')}`}>Clean workspace</div>
                                             </div>
                                             {themeSetting === "light" && (
                                                 <div className="sm:absolute sm:top-3 sm:right-3 bg-blue-500 text-white rounded-full p-0.5 shrink-0">
@@ -689,7 +690,7 @@ export default function SettingsModal({ isOpen, onClose, userData, setUserData, 
                                                 themeSetting === "dark" 
                                                     ? 'border-blue-500 bg-blue-500/5 shadow-md shadow-blue-500/10' 
                                                     : (isSystem 
-                                                        ? 'border-white/20 bg-[#7340a5]/70 hover:border-white/45 hover:bg-white/15' 
+                                                        ? 'border-white/20 bg-[#3d1961]/70 hover:border-white/45 hover:bg-white/15' 
                                                         : (isLight ? 'border-slate-200 hover:border-slate-300 hover:bg-slate-50' : 'border-slate-800 hover:border-slate-700 hover:bg-slate-800/50'))
                                             }`}
                                         >
@@ -698,7 +699,7 @@ export default function SettingsModal({ isOpen, onClose, userData, setUserData, 
                                             </div>
                                             <div className="flex-1 sm:flex-initial">
                                                 <div className={`font-bold text-sm sm:text-base ${isSystem ? 'text-white' : (isLight ? 'text-slate-800' : 'text-slate-200')}`}>Dark</div>
-                                                <div className={`text-xs mt-0.5 ${isSystem ? 'text-purple-100/80' : (isLight ? 'text-slate-500' : 'text-slate-400')}`}>Dark workspace</div>
+                                                <div className={`text-xs mt-0.5 ${isSystem ? 'text-purple-100' : (isLight ? 'text-slate-500' : 'text-slate-400')}`}>Dark workspace</div>
                                             </div>
                                             {themeSetting === "dark" && (
                                                 <div className="sm:absolute sm:top-3 sm:right-3 bg-blue-500 text-white rounded-full p-0.5 shrink-0">
@@ -729,7 +730,7 @@ export default function SettingsModal({ isOpen, onClose, userData, setUserData, 
                                                 <div className={`text-[10px] sm:text-xs mt-0.5 font-semibold ${themeSetting === "system" ? 'text-white/90' : (isLight ? 'text-slate-600' : 'text-purple-200/80')}`}>System workspace</div>
                                             </div>
                                             {themeSetting === "system" && (
-                                                <div className="sm:absolute sm:top-3 sm:right-3 bg-white text-[#7340a5] rounded-full p-0.5 z-10 shadow-sm shrink-0">
+                                                <div className="sm:absolute sm:top-3 sm:right-3 bg-white text-[#3d1961] rounded-full p-0.5 z-10 shadow-sm shrink-0">
                                                     <CheckCircle2 className="w-4 h-4" />
                                                 </div>
                                             )}
@@ -754,7 +755,7 @@ export default function SettingsModal({ isOpen, onClose, userData, setUserData, 
                                         }}
                                         className={`w-full flex items-center justify-between p-3.5 sm:p-4 border rounded-xl transition-all cursor-pointer ${
                                             isSystem 
-                                                ? 'border-white/25 bg-[#7340a5] hover:border-white/45 hover:bg-white/15' 
+                                                ? 'border-white/25 bg-[#3d1961] hover:border-white/45 hover:bg-white/15' 
                                                 : (isLight ? 'border-slate-200 hover:border-blue-400 hover:bg-blue-50 hover:shadow-sm' : 'border-slate-800 hover:border-blue-500/50 hover:bg-[#111218] hover:shadow-lg')
                                         }`}
                                     >

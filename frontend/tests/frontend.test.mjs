@@ -263,6 +263,7 @@ test("Visual Studio editor upgrades preserve single renderer, Escape cancel, und
   assert.ok(indexCss.includes(".theme-system"), "index.css must style the System (#9a66cb) UI appearance theme");
   assert.ok(indexCss.includes("--color-canvas-bg: #9a66cb"), "index.css must map System canvas background to #9a66cb");
   assert.ok(indexCss.includes(".theme-system .aurabuild-canvas"), "index.css must isolate portfolio preview artwork inside .theme-system");
+  assert.ok(indexCss.includes(".theme-system .aurabuild-canvas.aurabuild-canvas-dark.bg-slate-950"), "index.css must lock the outer .aurabuild-canvas element background in System theme");
 
   assert.ok(dashSrc.includes("duplicate/"), "DashboardPage must connect to portfolio duplicate API");
   assert.ok(dashSrc.includes("Career Onboarding Profile"), "DashboardPage must provide guided career onboarding");
