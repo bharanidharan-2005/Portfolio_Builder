@@ -75,6 +75,18 @@ export default function DashboardPage() {
   // Portfolio search & status filtering
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [duplicatingId, setDuplicatingId] = useState(null);
+
+  // Guided Career Onboarding Wizard
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [savingOnboarding, setSavingOnboarding] = useState(false);
+  const [obName, setObName] = useState(userData?.name || "");
+  const [obStage, setObStage] = useState(userData?.careerStage || "");
+  const [obRole, setObRole] = useState(userData?.targetRole || "");
+  const [obSkills, setObSkills] = useState((userData?.careerProfile?.skills || []).join(", "));
+  const [obEducation, setObEducation] = useState(userData?.careerProfile?.education || "");
+  const [obProjects, setObProjects] = useState(userData?.careerProfile?.projects || "");
+  const [obInterests, setObInterests] = useState((userData?.careerProfile?.interests || []).join(", "));
 
   const loadDashboard = useCallback(async () => {
     setError("");
@@ -186,6 +198,81 @@ export default function DashboardPage() {
       );
     } catch (err) {
       notify(err.response?.data?.error || "Failed to update visibility.", "error");
+    }
+  };
+
+  const handleDuplicatePortfolio = async (portfolio) => {
+    setDuplicatingId(portfolio.id);
+    try {
+      await API.post(`portfolios/${portfolio.id}/duplicate/`);
+      notify(`Duplicated "${portfolio.title}".`, "success");
+      await loadDashboard();
+    } catch (err) {
+      notify(err.response?.data?.error || "Failed to duplicate portfolio.", "error");
+    } finally {
+      setDuplicatingId(null);
+    }
+  };
+
+  const openOnboardingModal = () => {
+    setObName(userData?.name || "");
+    setObStage(userData?.careerStage || "");
+    setObRole(userData?.targetRole || "");
+    setObSkills((userData?.careerProfile?.skills || []).join(", "));
+    setObEducation(userData?.careerProfile?.education || "");
+    setObProjects(userData?.careerProfile?.projects || "");
+    setObInterests((userData?.careerProfile?.interests || []).join(", "));
+    setOnboardingOpen(true);
+  };
+
+  const handleSaveOnboarding = async (e) => {
+    e.preventDefault();
+    setSavingOnboarding(true);
+    const parsedSkills = obSkills.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 30);
+    const parsedInterests = obInterests.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 20);
+    try {
+      const res = await API.patch("user/profile/", {
+        name: obName.trim() || userData?.name,
+        career_stage: obStage.trim(),
+        target_role: obRole.trim(),
+        career_profile: {
+          skills: parsedSkills,
+          education: obEducation.trim(),
+          projects: obProjects.trim(),
+          interests: parsedInterests,
+        },
+        onboarding_completed: true,
+        onboarding_skipped: false,
+      });
+      setUserData((prev) => ({
+        ...prev,
+        name: res.data?.name || prev.name,
+        careerStage: res.data?.career_stage || "",
+        targetRole: res.data?.target_role || "",
+        careerProfile: res.data?.career_profile || {},
+        onboardingCompleted: true,
+        onboardingSkipped: false,
+      }));
+      notify("Career onboarding profile saved.", "success");
+      setOnboardingOpen(false);
+    } catch (err) {
+      notify(err.response?.data?.error || "Failed to save career profile.", "error");
+    } finally {
+      setSavingOnboarding(false);
+    }
+  };
+
+  const handleSkipOnboarding = async () => {
+    setSavingOnboarding(true);
+    try {
+      await API.patch("user/profile/", { onboarding_skipped: true });
+      setUserData((prev) => ({ ...prev, onboardingSkipped: true }));
+      setOnboardingOpen(false);
+      notify("Skipped for now — you can update your career profile anytime.", "info");
+    } catch {
+      setOnboardingOpen(false);
+    } finally {
+      setSavingOnboarding(false);
     }
   };
 
@@ -500,21 +587,32 @@ export default function DashboardPage() {
                   Launch Checklist
                 </p>
                 <h2 className="text-sm sm:text-base font-bold">
-                  Finish setting up your portfolio in 3 quick steps
+                  Finish setting up your career workspace in 4 quick steps
                 </h2>
                 <div className="flex flex-wrap gap-3 pt-1 text-xs text-[var(--text-muted)]">
                   <span className={portfolios.length > 0 ? "text-emerald-400 font-medium" : ""}>
                     {portfolios.length > 0 ? "✓" : "1."} Create workspace
                   </span>
+                  <span className={userData?.onboardingCompleted ? "text-emerald-400 font-medium" : ""}>
+                    {userData?.onboardingCompleted ? "✓" : "2."} Personalize career profile
+                  </span>
                   <span className={(primaryPortfolio?.completeness ?? 0) >= 80 ? "text-emerald-400 font-medium" : ""}>
-                    {(primaryPortfolio?.completeness ?? 0) >= 80 ? "✓" : "2."} Import resume or fill sections ({primaryPortfolio?.completeness ?? 0}%)
+                    {(primaryPortfolio?.completeness ?? 0) >= 80 ? "✓" : "3."} Import resume or fill sections ({primaryPortfolio?.completeness ?? 0}%)
                   </span>
                   <span className={portfolios.some((p) => p.is_published) ? "text-emerald-400 font-medium" : ""}>
-                    {portfolios.some((p) => p.is_published) ? "✓" : "3."} Publish public URL
+                    {portfolios.some((p) => p.is_published) ? "✓" : "4."} Publish public URL
                   </span>
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={openOnboardingModal}
+                  icon={<User className="w-3.5 h-3.5" />}
+                >
+                  {userData?.onboardingCompleted ? "Edit Career Profile" : "Setup Career Profile"}
+                </Button>
                 <Button
                   variant="secondary"
                   size="sm"
@@ -735,6 +833,16 @@ export default function DashboardPage() {
                           icon={<ExternalLink className="w-3.5 h-3.5" />}
                         />
                       )}
+
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        loading={duplicatingId === p.id}
+                        onClick={() => handleDuplicatePortfolio(p)}
+                        aria-label={`Duplicate ${p.title}`}
+                        title="Duplicate portfolio"
+                        icon={<Copy className="w-3.5 h-3.5" />}
+                      />
 
                       {portfolios.length > 1 && (
                         <Button
@@ -988,15 +1096,42 @@ export default function DashboardPage() {
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3 p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] text-xs">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] text-xs">
             <div>
               <span className="text-[var(--text-muted)] block">Current Plan</span>
               <span className="font-bold uppercase mt-0.5 inline-block">{userData?.plan || "free"}</span>
             </div>
             <div>
-              <span className="text-[var(--text-muted)] block">AI Credits Consumed</span>
-              <span className="font-bold mt-0.5 inline-block">{userData?.aiCreditsUsed ?? 0}</span>
+              <span className="text-[var(--text-muted)] block">AI Credits (30d)</span>
+              <span className="font-bold mt-0.5 inline-block">
+                {userData?.monthlyAiCreditsUsed ?? 0} / {userData?.planLimits?.monthly_ai_credits ?? 100}
+              </span>
             </div>
+            <div>
+              <span className="text-[var(--text-muted)] block">Portfolios Used</span>
+              <span className="font-bold mt-0.5 inline-block">
+                {portfolios.length} / {userData?.planLimits?.max_portfolios ?? 5}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 p-3 rounded-xl border border-indigo-500/25 bg-indigo-500/5 text-xs">
+            <div className="min-w-0">
+              <p className="font-semibold">Career Onboarding Profile</p>
+              <p className="text-[11px] text-[var(--text-muted)] truncate">
+                {userData?.targetRole || "Add your career stage, target role, and top skills."}
+              </p>
+            </div>
+            <Button
+              variant="secondary"
+              size="xs"
+              onClick={() => {
+                setAccountOpen(false);
+                openOnboardingModal();
+              }}
+            >
+              {userData?.onboardingCompleted ? "Edit" : "Complete"}
+            </Button>
           </div>
 
           {userData?.code && (
@@ -1059,6 +1194,125 @@ export default function DashboardPage() {
             <Button type="submit" variant="secondary" size="sm" loading={savingPassword}>
               Update Password
             </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Guided Career Onboarding Modal */}
+      <Modal
+        isOpen={onboardingOpen}
+        onClose={() => !savingOnboarding && setOnboardingOpen(false)}
+        title="Career Onboarding Profile"
+        subtitle="Tell AuraBuild about your goals so new workspaces pre-fill tailored roles and skills. All fields except name are optional."
+        size="lg"
+      >
+        <form onSubmit={handleSaveOnboarding} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold mb-1">Full Name</label>
+              <input
+                type="text"
+                value={obName}
+                onChange={(e) => setObName(e.target.value)}
+                placeholder="Your name"
+                className="w-full h-9 px-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] text-xs focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold mb-1">Career Stage</label>
+              <select
+                value={obStage}
+                onChange={(e) => setObStage(e.target.value)}
+                className="w-full h-9 px-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] text-xs focus:outline-none focus:border-indigo-500"
+              >
+                <option value="">Select stage (optional)</option>
+                <option value="student">Undergraduate / College Student</option>
+                <option value="fresher">Recent Graduate / Fresher</option>
+                <option value="early_career">Early Career (1–3 yrs)</option>
+                <option value="mid_senior">Mid / Senior Professional (3+ yrs)</option>
+                <option value="switcher">Career Switcher / Freelancer</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold mb-1">Target Role or Headline</label>
+            <input
+              type="text"
+              value={obRole}
+              onChange={(e) => setObRole(e.target.value)}
+              placeholder="e.g. Backend Engineer (Python/Django), Product Designer, AI/ML Intern"
+              className="w-full h-9 px-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] text-xs focus:outline-none focus:border-indigo-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold mb-1">Core Skills (comma separated)</label>
+            <input
+              type="text"
+              value={obSkills}
+              onChange={(e) => setObSkills(e.target.value)}
+              placeholder="e.g. Python, React, PostgreSQL, Docker, System Design"
+              className="w-full h-9 px-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] text-xs focus:outline-none focus:border-indigo-500"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold mb-1">Education Summary</label>
+              <textarea
+                rows={2}
+                value={obEducation}
+                onChange={(e) => setObEducation(e.target.value)}
+                placeholder="e.g. B.Tech CSE, Anna University (2022–2026)"
+                className="w-full p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] text-xs focus:outline-none focus:border-indigo-500 resize-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold mb-1">Key Projects Summary</label>
+              <textarea
+                rows={2}
+                value={obProjects}
+                onChange={(e) => setObProjects(e.target.value)}
+                placeholder="e.g. Built AI portfolio builder, Distributed cache service"
+                className="w-full p-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] text-xs focus:outline-none focus:border-indigo-500 resize-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold mb-1">Career Interests (comma separated)</label>
+            <input
+              type="text"
+              value={obInterests}
+              onChange={(e) => setObInterests(e.target.value)}
+              placeholder="e.g. Full-time Software Roles, Internships, Open Source"
+              className="w-full h-9 px-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] text-xs focus:outline-none focus:border-indigo-500"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleSkipOnboarding}
+              disabled={savingOnboarding}
+            >
+              Skip for now
+            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setOnboardingOpen(false)}
+                disabled={savingOnboarding}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" size="sm" loading={savingOnboarding}>
+                Save Career Profile
+              </Button>
+            </div>
           </div>
         </form>
       </Modal>

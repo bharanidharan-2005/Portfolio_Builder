@@ -956,6 +956,160 @@ class PortfolioEditorSettingsAndMetaTests(TestCase):
         self.assertLess(self.about.order, self.hero.order)
 
 
+class CareerPlatformReadinessTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='careeruser',
+            email='careeruser@example.com',
+            password='CareerPassword123!',
+            first_name='Aarav',
+        )
+        self.admin = User.objects.create_user(
+            username='platformadmin',
+            email='platformadmin@example.com',
+            password='AdminPassword123!',
+            is_staff=True,
+            is_superuser=True,
+        )
+        self.portfolio = Portfolio.objects.create(
+            owner=self.user,
+            owner_name='Aarav',
+            title='Primary Workspace',
+            slug='primary-workspace',
+            is_active=True,
+        )
+        self.page = PortfolioPage.objects.create(portfolio=self.portfolio, name='Home', slug='home', order=0)
+        PortfolioSection.objects.create(
+            page=self.page,
+            section_type='hero',
+            order=0,
+            content_data={'heading': 'Aarav', 'subheading': 'Original Role'},
+        )
+
+    def test_career_onboarding_profile_duplicate_and_version_restore(self):
+        headers = auth_client(self.client, self.user)
+
+        # Save onboarding profile
+        prof_res = self.client.patch(
+            reverse('user-profile'),
+            {
+                'career_stage': 'student',
+                'target_role': 'Backend Systems Intern',
+                'career_profile': {
+                    'skills': ['Python', 'Django', 'PostgreSQL'],
+                    'education': 'B.Tech CSE',
+                    'interests': ['Internships'],
+                },
+                'onboarding_completed': True,
+            },
+            content_type='application/json',
+            **headers,
+        )
+        self.assertEqual(prof_res.status_code, 200)
+        prof_data = prof_res.json()
+        self.assertTrue(prof_data['onboarding_completed'])
+        self.assertEqual(prof_data['target_role'], 'Backend Systems Intern')
+        self.assertEqual(prof_data['plan_limits']['max_portfolios'], 5)
+
+        # Save snapshot v1
+        snap_res = self.client.post(
+            reverse('portfolio-versions', args=[self.portfolio.id]),
+            {'label': 'Before Hero Change'},
+            content_type='application/json',
+            **headers,
+        )
+        self.assertEqual(snap_res.status_code, 201)
+        version_id = snap_res.json()['version']['id']
+
+        # Mutate hero section and verify restore brings back 'Original Role'
+        hero = self.page.sections.first()
+        hero.content_data = {'heading': 'Mutated', 'subheading': 'Changed Headline'}
+        hero.save()
+
+        restore_res = self.client.post(
+            reverse('portfolio-version-restore', args=[self.portfolio.id, version_id]),
+            {},
+            content_type='application/json',
+            **headers,
+        )
+        self.assertEqual(restore_res.status_code, 200)
+        restored_page = PortfolioPage.objects.get(portfolio=self.portfolio, name='Home')
+        self.assertEqual(restored_page.sections.first().content_data['subheading'], 'Original Role')
+
+        # Duplicate portfolio clones pages and sections as private draft
+        dup_res = self.client.post(
+            reverse('portfolio-duplicate', args=[self.portfolio.id]),
+            {},
+            content_type='application/json',
+            **headers,
+        )
+        self.assertEqual(dup_res.status_code, 201)
+        self.assertIn('(Copy)', dup_res.json()['title'])
+        self.assertFalse(dup_res.json()['is_published'])
+        self.assertEqual(Portfolio.objects.filter(owner=self.user).count(), 2)
+
+    def test_plan_quotas_and_admin_ai_cost_estimation(self):
+        from api.models import AIUsageLog
+        from api.services.plans import estimate_log_cost_usd
+
+        # Public plan entitlements endpoint
+        plans_res = self.client.get(reverse('plan-entitlements'))
+        self.assertEqual(plans_res.status_code, 200)
+        plan_ids = {p['id'] for p in plans_res.json()['plans']}
+        self.assertEqual(plan_ids, {'free', 'pro', 'premium'})
+
+        # Portfolio quota check prevents creating >5 portfolios on free tier
+        for i in range(4):
+            Portfolio.objects.create(
+                owner=self.user,
+                owner_name='Aarav',
+                title=f'Extra {i}',
+                slug=f'extra-{i}',
+            )
+        headers = auth_client(self.client, self.user)
+        over_res = self.client.post(
+            reverse('portfolio-list'),
+            {'title': 'Over Quota'},
+            content_type='application/json',
+            **headers,
+        )
+        self.assertEqual(over_res.status_code, 403)
+
+        # Monthly AI credit quota returns 429 when exceeded
+        AIUsageLog.objects.bulk_create([
+            AIUsageLog(
+                user=self.user,
+                action_name='ai_copilot',
+                provider='gemini',
+                model_name='gemini-2.5-flash',
+                status='success',
+                prompt_tokens=1000,
+                completion_tokens=500,
+                total_tokens=1500,
+                credits_used=20,
+            )
+            for _ in range(5)
+        ])
+        ai_over = self.client.post(
+            reverse('ai-copilot'),
+            {'prompt': 'Update hero'},
+            content_type='application/json',
+            **headers,
+        )
+        self.assertEqual(ai_over.status_code, 429)
+
+        # Estimate cost returns exact rate when tokens present and None when absent
+        self.assertGreater(estimate_log_cost_usd('gemini-2.5-flash', prompt_tokens=1000, completion_tokens=500), 0)
+        self.assertIsNone(estimate_log_cost_usd('gemini-2.5-flash'))
+
+        admin_headers = auth_client(self.client, self.admin)
+        ai_admin = self.client.get(reverse('admin-ai-usage') + '?range=30d', **admin_headers)
+        self.assertEqual(ai_admin.status_code, 200)
+        self.assertIsNotNone(ai_admin.json()['summary']['estimated_cost_usd'])
+        self.assertGreater(ai_admin.json()['summary']['estimated_cost_usd'], 0)
+
+
+
 
 
 

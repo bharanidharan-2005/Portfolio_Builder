@@ -6,13 +6,14 @@ from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from ..models import AISessionLog, Portfolio, PortfolioPage, PortfolioSection
+from ..models import AISessionLog, Portfolio, PortfolioPage, PortfolioSection, PortfolioVersion
 from ..serializers import (
     AISessionLogSerializer,
     PortfolioPageSerializer,
     PortfolioSectionSerializer,
     PortfolioSerializer,
 )
+from ..services.plans import PLAN_ENTITLEMENTS, check_portfolio_quota, get_user_plan_config
 from ..services.tracking import record_activity
 from .utils import (
     DEFAULT_WORKSPACE_SECTIONS_MAP,
@@ -98,6 +99,11 @@ class PortfolioListCreateView(APIView):
         })
 
     def post(self, request):
+        existing_count = Portfolio.objects.filter(owner=request.user).count()
+        allowed, quota_err = check_portfolio_quota(request.user, existing_count)
+        if not allowed:
+            return Response({'error': quota_err}, status=status.HTTP_403_FORBIDDEN)
+
         title = (request.data.get('title') or '').strip() or 'Untitled Portfolio'
         career_track = (request.data.get('career_track') or 'software_developer').strip()
         global_theme = (request.data.get('global_theme') or 'modern_glass').strip()
@@ -125,18 +131,32 @@ class PortfolioListCreateView(APIView):
             seed_default_sections(home_page, owner_name=owner_name, owner_email=request.user.email)
 
             track_seed = CAREER_TRACK_SEEDS.get(career_track)
-            if track_seed:
+            profile = getattr(request.user, 'profile', None)
+            saved_cp = (profile.career_profile or {}) if profile else {}
+            saved_role = (profile.target_role or '').strip() if profile else ''
+            if track_seed or saved_role or saved_cp:
                 hero = home_page.sections.filter(section_type='hero').first()
                 if hero:
-                    hero.content_data = {**hero.content_data, 'subheading': track_seed['headline']}
+                    hero.content_data = {
+                        **hero.content_data,
+                        'subheading': saved_role or (track_seed['headline'] if track_seed else hero.content_data.get('subheading', '')),
+                    }
                     hero.save()
                 about = home_page.sections.filter(section_type='about').first()
                 if about:
-                    about.content_data = {**about.content_data, 'bio': track_seed['bio']}
-                    about.save()
+                    about_bio = (saved_cp.get('bio') or '').strip() or (track_seed['bio'] if track_seed else about.content_data.get('bio', ''))
+                    if about_bio:
+                        about.content_data = {**about.content_data, 'bio': about_bio}
+                        about.save()
                 skills = home_page.sections.filter(section_type='skills').first()
                 if skills:
-                    skills.content_data = {**skills.content_data, 'items': track_seed['skills']}
+                    custom_skills = saved_cp.get('skills') or []
+                    skill_items = (
+                        [{'name': s, 'level': 82} for s in custom_skills if isinstance(s, str) and s.strip()]
+                        if custom_skills
+                        else (track_seed['skills'] if track_seed else skills.content_data.get('items', []))
+                    )
+                    skills.content_data = {**skills.content_data, 'items': skill_items}
                     skills.save()
 
         record_activity(
@@ -233,6 +253,237 @@ class PortfolioDetailAPIView(APIView):
                 next_p.save(update_fields=['is_active'])
         record_activity(request.user, 'portfolio_deleted', metadata={'portfolio_id': pk})
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+def _build_portfolio_snapshot(portfolio):
+    pages_payload = []
+    pages = (
+        PortfolioPage.objects.filter(portfolio=portfolio)
+        .prefetch_related('sections')
+        .order_by('order', 'id')
+    )
+    for page in pages:
+        pages_payload.append({
+            'name': page.name,
+            'slug': page.slug,
+            'order': page.order,
+            'theme_accent': page.theme_accent,
+            'sections': [
+                {
+                    'section_type': s.section_type,
+                    'order': s.order,
+                    'content_data': dict(s.content_data) if isinstance(s.content_data, dict) else {},
+                }
+                for s in page.sections.all().order_by('order', 'id')
+            ],
+        })
+    return {
+        'title': portfolio.title,
+        'global_theme': portfolio.global_theme,
+        'global_font': portfolio.global_font,
+        'global_bg_image': portfolio.global_bg_image,
+        'frontpage_template': portfolio.frontpage_template,
+        'theme_config': dict(portfolio.theme_config or {}),
+        'seo_title': portfolio.seo_title,
+        'seo_description': portfolio.seo_description,
+        'pages': pages_payload,
+    }
+
+
+class PortfolioDuplicateAPIView(APIView):
+    """Atomically clone an existing portfolio along with all its pages and sections."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        source = Portfolio.objects.filter(pk=pk, owner=request.user).first()
+        if not source:
+            return Response({'error': 'Portfolio not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        existing_count = Portfolio.objects.filter(owner=request.user).count()
+        allowed, quota_err = check_portfolio_quota(request.user, existing_count)
+        if not allowed:
+            return Response({'error': quota_err}, status=status.HTTP_403_FORBIDDEN)
+
+        copy_title = f"{source.title} (Copy)"[:200]
+        copy_slug = _unique_portfolio_slug(request.user, f"{source.slug or source.title}-copy")
+
+        with transaction.atomic():
+            clone = Portfolio.objects.create(
+                owner=request.user,
+                title=copy_title,
+                slug=copy_slug,
+                owner_name=source.owner_name,
+                career_track=source.career_track,
+                global_theme=source.global_theme,
+                global_bg_image=source.global_bg_image,
+                global_font=source.global_font,
+                frontpage_template=source.frontpage_template,
+                theme_config=dict(source.theme_config or {}),
+                seo_title=source.seo_title,
+                seo_description=source.seo_description,
+                is_active=False,
+                is_published=False,
+            )
+            source_pages = (
+                PortfolioPage.objects.filter(portfolio=source)
+                .prefetch_related('sections')
+                .order_by('order', 'id')
+            )
+            for page in source_pages:
+                new_page = PortfolioPage.objects.create(
+                    portfolio=clone,
+                    name=page.name,
+                    slug=page.slug,
+                    order=page.order,
+                    theme_accent=page.theme_accent,
+                )
+                for sec in page.sections.all().order_by('order', 'id'):
+                    PortfolioSection.objects.create(
+                        page=new_page,
+                        section_type=sec.section_type,
+                        order=sec.order,
+                        content_data=dict(sec.content_data) if isinstance(sec.content_data, dict) else {},
+                    )
+
+        record_activity(
+            request.user,
+            'portfolio_created',
+            metadata={'portfolio_id': clone.id, 'action': 'portfolio_duplicated'},
+        )
+        return Response(PortfolioSerializer(clone).data, status=status.HTTP_201_CREATED)
+
+
+class PortfolioVersionListCreateAPIView(APIView):
+    """List or save named portfolio version snapshots for recovery."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, pk):
+        portfolio = Portfolio.objects.filter(pk=pk, owner=request.user).first()
+        if not portfolio:
+            return Response({'error': 'Portfolio not found.'}, status=status.HTTP_404_NOT_FOUND)
+        versions = portfolio.versions.all()[:25]
+        return Response({
+            'versions': [
+                {
+                    'id': v.id,
+                    'label': v.label,
+                    'pages_count': len((v.snapshot or {}).get('pages') or []),
+                    'created_at': v.created_at.isoformat() if v.created_at else None,
+                }
+                for v in versions
+            ]
+        })
+
+    def post(self, request, pk):
+        portfolio = Portfolio.objects.filter(pk=pk, owner=request.user).first()
+        if not portfolio:
+            return Response({'error': 'Portfolio not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        label = (request.data.get('label') or '').strip()[:120] or 'Manual Snapshot'
+        _, plan_cfg = get_user_plan_config(request.user)
+        max_versions = plan_cfg.get('max_versions_per_portfolio', 10)
+
+        snapshot = _build_portfolio_snapshot(portfolio)
+        version = PortfolioVersion.objects.create(
+            portfolio=portfolio,
+            created_by=request.user,
+            label=label,
+            snapshot=snapshot,
+        )
+        excess_ids = list(
+            portfolio.versions.order_by('-created_at', '-id').values_list('id', flat=True)[max_versions:]
+        )
+        if excess_ids:
+            PortfolioVersion.objects.filter(id__in=excess_ids).delete()
+
+        return Response({
+            'success': True,
+            'version': {
+                'id': version.id,
+                'label': version.label,
+                'pages_count': len(snapshot.get('pages') or []),
+                'created_at': version.created_at.isoformat() if version.created_at else None,
+            },
+        }, status=status.HTTP_201_CREATED)
+
+
+class PortfolioVersionRestoreAPIView(APIView):
+    """Restore a portfolio's pages, sections, and theme settings from a snapshot."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk, version_id):
+        portfolio = Portfolio.objects.filter(pk=pk, owner=request.user).first()
+        if not portfolio:
+            return Response({'error': 'Portfolio not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        version = PortfolioVersion.objects.filter(pk=version_id, portfolio=portfolio).first()
+        if not version:
+            return Response({'error': 'Version snapshot not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        snap = version.snapshot or {}
+        pages_data = snap.get('pages') or []
+        if not isinstance(pages_data, list) or not pages_data:
+            return Response({'error': 'Snapshot contains no valid page data.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        with transaction.atomic():
+            if snap.get('title'):
+                portfolio.title = str(snap['title'])[:200]
+            if snap.get('global_theme'):
+                portfolio.global_theme = str(snap['global_theme'])[:50]
+            if snap.get('global_font'):
+                portfolio.global_font = str(snap['global_font'])[:50]
+            portfolio.global_bg_image = snap.get('global_bg_image')
+            if snap.get('frontpage_template'):
+                portfolio.frontpage_template = str(snap['frontpage_template'])[:50]
+            if isinstance(snap.get('theme_config'), dict):
+                portfolio.theme_config = snap['theme_config']
+            portfolio.seo_title = str(snap.get('seo_title') or '')[:120]
+            portfolio.seo_description = str(snap.get('seo_description') or '')[:300]
+            portfolio.save()
+
+            PortfolioPage.objects.filter(portfolio=portfolio).delete()
+            for idx, page_item in enumerate(pages_data):
+                new_page = PortfolioPage.objects.create(
+                    portfolio=portfolio,
+                    name=str(page_item.get('name') or f'Page {idx + 1}')[:100],
+                    slug=slugify(str(page_item.get('slug') or page_item.get('name') or f'page-{idx + 1}'))[:90] or f'page-{idx + 1}',
+                    order=int(page_item.get('order', idx)),
+                    theme_accent=str(page_item.get('theme_accent') or 'dark')[:50],
+                )
+                for s_idx, sec_item in enumerate(page_item.get('sections') or []):
+                    stype = str(sec_item.get('section_type') or '').strip()
+                    if not stype:
+                        continue
+                    PortfolioSection.objects.create(
+                        page=new_page,
+                        section_type=stype[:50],
+                        order=int(sec_item.get('order', s_idx)),
+                        content_data=dict(sec_item.get('content_data') or {}),
+                    )
+
+        record_activity(
+            request.user,
+            'portfolio_updated',
+            metadata={'portfolio_id': portfolio.id, 'action': 'version_restored'},
+        )
+        return Response({'success': True, 'portfolio': PortfolioSerializer(portfolio).data})
+
+
+class PlanEntitlementsAPIView(APIView):
+    """Expose documented plan feature entitlements and limits."""
+
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+    throttle_classes = []
+
+    def get(self, request):
+        return Response({
+            'plans': list(PLAN_ENTITLEMENTS.values()),
+            'billing_note': 'Online checkout and finalized INR/USD pricing open in a future release.',
+        })
 
 
 class PageListAPIView(APIView):

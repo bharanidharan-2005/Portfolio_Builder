@@ -83,7 +83,9 @@ def get_tokens_for_user(user):
 
 
 def serialize_user_payload(user):
-    profile, _ = UserProfile.objects.get_or_create(user=user)
+    from api.services.plans import get_monthly_ai_credits_used, get_user_plan_config
+
+    profile, plan_cfg = get_user_plan_config(user)
     if not profile.workspace_code:
         profile.workspace_code = generate_workspace_code()
         profile.save()
@@ -94,8 +96,15 @@ def serialize_user_payload(user):
         'avatar': profile.avatar or '👨‍💻',
         'workspace_code': profile.workspace_code,
         'plan': profile.plan or 'free',
+        'plan_limits': plan_cfg,
         'ai_credits_used': profile.ai_credits_used or 0,
+        'monthly_ai_credits_used': get_monthly_ai_credits_used(user),
         'last_active_at': profile.last_active_at.isoformat() if profile.last_active_at else None,
+        'career_stage': profile.career_stage or '',
+        'target_role': profile.target_role or '',
+        'career_profile': profile.career_profile or {},
+        'onboarding_completed': bool(profile.onboarding_completed),
+        'onboarding_skipped': bool(profile.onboarding_skipped),
         'is_staff': bool(user.is_staff),
     }
 
@@ -582,9 +591,29 @@ class ProfileView(APIView):
         if 'name' in serializer.validated_data:
             user.first_name = serializer.validated_data['name']
             user.save(update_fields=['first_name'])
+        updated_fields = []
         if 'avatar' in serializer.validated_data:
             profile.avatar = serializer.validated_data['avatar'] or '👨‍💻'
-            profile.save(update_fields=['avatar'])
+            updated_fields.append('avatar')
+        if 'career_stage' in serializer.validated_data:
+            profile.career_stage = serializer.validated_data['career_stage']
+            updated_fields.append('career_stage')
+        if 'target_role' in serializer.validated_data:
+            profile.target_role = serializer.validated_data['target_role']
+            updated_fields.append('target_role')
+        if 'career_profile' in serializer.validated_data:
+            merged_cp = dict(profile.career_profile or {})
+            merged_cp.update(serializer.validated_data['career_profile'])
+            profile.career_profile = merged_cp
+            updated_fields.append('career_profile')
+        if 'onboarding_completed' in serializer.validated_data:
+            profile.onboarding_completed = serializer.validated_data['onboarding_completed']
+            updated_fields.append('onboarding_completed')
+        if 'onboarding_skipped' in serializer.validated_data:
+            profile.onboarding_skipped = serializer.validated_data['onboarding_skipped']
+            updated_fields.append('onboarding_skipped')
+        if updated_fields:
+            profile.save(update_fields=updated_fields)
 
         return Response({'success': True, **serialize_user_payload(user)})
 

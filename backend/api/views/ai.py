@@ -20,6 +20,7 @@ from rest_framework.views import APIView
 
 from ..models import AISessionLog, PortfolioPage, PortfolioSection
 from ..serializers import AISessionLogSerializer
+from ..services.plans import check_ai_quota
 from ..services.tracking import record_activity, record_ai_usage
 from .utils import (
     DEFAULT_WORKSPACE_SECTIONS_MAP,
@@ -163,6 +164,13 @@ def _try_groq_models(prompt):
             logger.warning("Groq model %s failed (%s). Falling back...", model, str(exc)[:100])
             continue
     return None, last_error
+
+
+def _enforce_ai_quota(user):
+    allowed, msg, meta = check_ai_quota(user)
+    if not allowed:
+        return Response({'error': msg, 'quota': meta}, status=status.HTTP_429_TOO_MANY_REQUESTS)
+    return None
 
 
 def track_ai_outcome(user, action_name, res=None, exc=None, elapsed_ms=None, default_provider='unknown', default_model=''):
@@ -355,6 +363,10 @@ class AISectionRefinementView(APIView):
     def post(self, request):
         import api.views as api_views
 
+        quota_res = _enforce_ai_quota(request.user)
+        if quota_res is not None:
+            return quota_res
+
         section_id = request.data.get('section_id')
         section_type = request.data.get('section_type')
         page_name = request.data.get('page')
@@ -485,6 +497,10 @@ class AIAssistantActionAPIView(APIView):
     throttle_classes = [AICreditThrottle]
 
     def post(self, request):
+        quota_res = _enforce_ai_quota(request.user)
+        if quota_res is not None:
+            return quota_res
+
         action = (request.data.get('action') or '').strip().lower()
         sections = request.data.get('sections') or []
         payload = request.data.get('payload') or {}
@@ -598,6 +614,10 @@ class AITemplateGeneratorView(APIView):
     throttle_classes = [AICreditThrottle]
 
     def post(self, request):
+        quota_res = _enforce_ai_quota(request.user)
+        if quota_res is not None:
+            return quota_res
+
         prompt = (request.data.get('prompt') or '').strip()
         if not prompt:
             return Response({'error': 'prompt is required.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -637,6 +657,10 @@ class AICopilotAPIView(APIView):
     throttle_classes = [AICreditThrottle]
 
     def post(self, request):
+        quota_res = _enforce_ai_quota(request.user)
+        if quota_res is not None:
+            return quota_res
+
         prompt = (request.data.get('prompt') or '').strip()
         if len(prompt) > 2000:
             prompt = prompt[:2000] + "... [TRUNCATED]"
@@ -728,6 +752,10 @@ class AIGithubIngestAPIView(APIView):
     throttle_classes = [AICreditThrottle]
 
     def post(self, request):
+        quota_res = _enforce_ai_quota(request.user)
+        if quota_res is not None:
+            return quota_res
+
         username = (request.data.get('username') or '').strip().lstrip('@')
         if not username or not re.match(r'^[a-zA-Z0-9-]+$', username):
             return Response({'error': 'A valid GitHub username is required.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -834,6 +862,10 @@ class AISEOAnalyticsAPIView(APIView):
     throttle_classes = [AICreditThrottle]
 
     def post(self, request):
+        quota_res = _enforce_ai_quota(request.user)
+        if quota_res is not None:
+            return quota_res
+
         sections_data = request.data.get('sections', [])
         if not sections_data:
             return Response({'error': 'Sections data is required.'}, status=status.HTTP_400_BAD_REQUEST)
@@ -1095,6 +1127,10 @@ def _generate_imagen_image(clients, prompt):
 @permission_classes([permissions.IsAuthenticated])
 @throttle_classes([ImageGenerationThrottle])
 def generate_custom_image(request):
+    quota_res = _enforce_ai_quota(request.user)
+    if quota_res is not None:
+        return quota_res
+
     prompt = (request.data.get('prompt') or '').strip()
     if not prompt:
         return JsonResponse({'error': 'prompt is required.'}, status=status.HTTP_400_BAD_REQUEST)

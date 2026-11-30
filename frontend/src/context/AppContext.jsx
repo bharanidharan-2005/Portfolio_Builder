@@ -60,7 +60,14 @@ export function AppProvider({ children }) {
                         code: res.data.workspace_code || prev.code,
                         avatar: res.data.avatar || prev.avatar || '👨‍💻',
                         plan: res.data.plan || 'free',
+                        planLimits: res.data.plan_limits || prev.planLimits || null,
                         aiCreditsUsed: res.data.ai_credits_used ?? 0,
+                        monthlyAiCreditsUsed: res.data.monthly_ai_credits_used ?? 0,
+                        careerStage: res.data.career_stage || '',
+                        targetRole: res.data.target_role || '',
+                        careerProfile: res.data.career_profile || {},
+                        onboardingCompleted: Boolean(res.data.onboarding_completed),
+                        onboardingSkipped: Boolean(res.data.onboarding_skipped),
                         isStaff: Boolean(res.data.is_staff),
                     }));
                     setIsAuthenticated(true);

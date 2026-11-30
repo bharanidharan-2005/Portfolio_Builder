@@ -23,10 +23,14 @@ from .views import (
     DeploymentView,
     PageDetailAPIView,
     PageListAPIView,
+    PlanEntitlementsAPIView,
     PortfolioDetailAPIView,
+    PortfolioDuplicateAPIView,
     PortfolioListCreateView,
     PortfolioReviewAPIView,
     PortfolioSettingsAPIView,
+    PortfolioVersionListCreateAPIView,
+    PortfolioVersionRestoreAPIView,
     PublicPortfolioAPIView,
     ResumeUploadAPIView,
     SectionCreateAPIView,
@@ -48,9 +52,13 @@ urlpatterns = [
     path('auth/social/', SocialLoginView.as_view(), name='social_login'),
     path('user/profile/', ProfileView.as_view(), name='user-profile'),
 
-    # Multi-Portfolio Dashboard CRUD
+    # Multi-Portfolio Dashboard CRUD, Duplicate & Version Snapshots
     path('portfolios/', PortfolioListCreateView.as_view(), name='portfolio-list'),
     path('portfolios/<int:pk>/', PortfolioDetailAPIView.as_view(), name='portfolio-detail'),
+    path('portfolios/<int:pk>/duplicate/', PortfolioDuplicateAPIView.as_view(), name='portfolio-duplicate'),
+    path('portfolios/<int:pk>/versions/', PortfolioVersionListCreateAPIView.as_view(), name='portfolio-versions'),
+    path('portfolios/<int:pk>/versions/<int:version_id>/restore/', PortfolioVersionRestoreAPIView.as_view(), name='portfolio-version-restore'),
+    path('plans/', PlanEntitlementsAPIView.as_view(), name='plan-entitlements'),
 
     # Pages & Sections CRUD
     path('pages/', PageListAPIView.as_view(), name='page-list'),

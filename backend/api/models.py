@@ -240,3 +240,29 @@ class UserSession(models.Model):
 
     def __str__(self):
         return f"Session [{self.session_key[:8]}] user={self.user_id} ({self.duration_seconds}s)"
+
+
+# -----------------------------------------------------------------
+# 9. PORTFOLIO VERSION SNAPSHOTS (RECOVERY & HISTORY)
+# -----------------------------------------------------------------
+class PortfolioVersion(models.Model):
+    portfolio = models.ForeignKey(
+        Portfolio,
+        on_delete=models.CASCADE,
+        related_name='versions',
+    )
+    created_by = models.ForeignKey(
+        'auth.User',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+    label = models.CharField(max_length=120, default='Manual Snapshot')
+    snapshot = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+    def __str__(self):
+        return f"Version [{self.label}] for portfolio={self.portfolio_id}"

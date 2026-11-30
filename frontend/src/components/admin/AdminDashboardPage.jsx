@@ -896,7 +896,7 @@ export default function AdminDashboardPage() {
             {/* TAB 4: AI USAGE & COST ANALYTICS */}
             {activeTab === "ai" && aiUsage && (
               <div className="space-y-6">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                   <Card>
                     <p className="text-xs text-[var(--text-muted)]">Total AI Requests</p>
                     <p className="text-2xl font-bold mt-1">{aiUsage.summary.total_requests}</p>
@@ -917,6 +917,15 @@ export default function AdminDashboardPage() {
                     <p className="text-[11px] text-[var(--text-muted)] mt-1">
                       Only summed when provider supplies usage metadata
                     </p>
+                  </Card>
+                  <Card>
+                    <p className="text-xs text-[var(--text-muted)]">Est. Token Cost (USD)</p>
+                    <p className="text-2xl font-bold mt-1">
+                      {aiUsage.summary.estimated_cost_usd !== null && aiUsage.summary.estimated_cost_usd !== undefined
+                        ? `$${aiUsage.summary.estimated_cost_usd.toFixed(4)}`
+                        : "N/A"}
+                    </p>
+                    <p className="text-[11px] text-[var(--text-muted)] mt-1">From recorded token rates</p>
                   </Card>
                   <Card>
                     <p className="text-xs text-[var(--text-muted)]">Avg Provider Latency</p>
@@ -941,13 +950,14 @@ export default function AdminDashboardPage() {
                           <th className="py-2.5 px-3">Requests</th>
                           <th className="py-2.5 px-3">Success / Fail</th>
                           <th className="py-2.5 px-3">Tokens</th>
+                          <th className="py-2.5 px-3">Est. Cost</th>
                           <th className="py-2.5 px-3">Avg Latency</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[var(--border-subtle)]">
                         {(aiUsage.by_provider || []).length === 0 ? (
                           <tr>
-                            <td colSpan="6" className="py-6 text-center text-[var(--text-muted)]">
+                            <td colSpan="7" className="py-6 text-center text-[var(--text-muted)]">
                               No AI calls recorded in this window.
                             </td>
                           </tr>
@@ -962,6 +972,11 @@ export default function AdminDashboardPage() {
                               </td>
                               <td className="py-2.5 px-3">
                                 {row.total_tokens !== null ? row.total_tokens.toLocaleString() : "Not reported"}
+                              </td>
+                              <td className="py-2.5 px-3 font-mono">
+                                {row.estimated_cost_usd !== null && row.estimated_cost_usd !== undefined
+                                  ? `$${row.estimated_cost_usd.toFixed(4)}`
+                                  : "N/A"}
                               </td>
                               <td className="py-2.5 px-3">
                                 {row.avg_latency_ms !== null ? `${Math.round(row.avg_latency_ms)} ms` : "—"}

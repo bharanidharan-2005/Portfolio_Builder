@@ -20,6 +20,7 @@ from accounts.models import UserProfile
 from accounts.views import is_real_secret
 
 from ..models import ActivityEvent, AdminAuditLog, AIUsageLog, Portfolio, UserSession
+from ..services.plans import MODEL_RATES_USD_PER_1M, estimate_log_cost_usd
 from ..services.tracking import (
     CLIENT_ALLOWED_EVENTS,
     record_activity,
@@ -781,6 +782,30 @@ class AdminAIUsageAPIView(APIView):
             .order_by('-requests')
         )
 
+        # Compute estimated USD cost strictly from recorded token usage + documented reference rates.
+        provider_cost_totals = {}
+        total_estimated_cost = 0.0
+        has_any_cost = False
+        for row in qs.only('provider', 'model_name', 'prompt_tokens', 'completion_tokens', 'total_tokens'):
+            est = estimate_log_cost_usd(
+                row.model_name,
+                prompt_tokens=row.prompt_tokens,
+                completion_tokens=row.completion_tokens,
+                total_tokens=row.total_tokens,
+            )
+            if est is not None:
+                has_any_cost = True
+                total_estimated_cost += est
+                key = (row.provider, row.model_name)
+                provider_cost_totals[key] = provider_cost_totals.get(key, 0.0) + est
+
+        for p_row in by_provider:
+            key = (p_row['provider'], p_row['model_name'])
+            if key in provider_cost_totals:
+                p_row['estimated_cost_usd'] = round(provider_cost_totals[key], 6)
+            else:
+                p_row['estimated_cost_usd'] = None
+
         top_users = list(
             qs.filter(user__isnull=False)
             .values('user_id', 'user__email', 'user__first_name')
@@ -820,12 +845,17 @@ class AdminAIUsageAPIView(APIView):
                 'completion_tokens': totals['completion_tokens'],
                 'total_tokens': totals['total_tokens'],
                 'credits_consumed': totals['credits_consumed'] or 0,
+                'estimated_cost_usd': round(total_estimated_cost, 6) if has_any_cost else None,
                 'avg_latency_ms': round(totals['avg_latency_ms']) if totals['avg_latency_ms'] is not None else None,
             },
             'by_provider': by_provider,
             'top_users': top_users,
             'daily_ai': daily_ai,
-            'cost_note': 'Token totals only sum requests where the AI provider returned usage metadata; external billing/estimated USD cost requires provider pricing configuration.',
+            'reference_rates_usd_per_1m': MODEL_RATES_USD_PER_1M,
+            'cost_note': (
+                'Estimated USD costs are calculated from recorded prompt/completion token metadata '
+                'using reference per-1M model rates; entries without provider token counts remain unpriced (null).'
+            ),
         })
 
 

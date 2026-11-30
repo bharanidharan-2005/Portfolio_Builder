@@ -245,6 +245,19 @@ test("Visual Studio editor upgrades preserve single renderer, Escape cancel, und
 
   const badgeSrc = fs.readFileSync(path.join(FRONTEND_ROOT, "src/components/ui/Badge.jsx"), "utf8");
   assert.ok(badgeSrc.includes("\\bhidden\\b"), "Badge must not let inline-flex override hidden utility classes");
+
+  const workspaceSrc2 = fs.readFileSync(path.join(FRONTEND_ROOT, "src/context/WorkspaceContext.jsx"), "utf8");
+  assert.ok(workspaceSrc2.includes("beforeunload"), "WorkspaceContext must warn before leaving with unsaved changes");
+  assert.ok(workspaceSrc2.includes("reloadWorkspace"), "WorkspaceContext must expose reloadWorkspace after snapshot restore");
+
+  const settingsSrc = fs.readFileSync(path.join(FRONTEND_ROOT, "src/components/workspace/SettingsModal.jsx"), "utf8");
+  assert.ok(settingsSrc.includes("versions/"), "SettingsModal must connect to portfolio version history API");
+
+  assert.ok(dashSrc.includes("duplicate/"), "DashboardPage must connect to portfolio duplicate API");
+  assert.ok(dashSrc.includes("Career Onboarding Profile"), "DashboardPage must provide guided career onboarding");
+
+  const adminSrc = fs.readFileSync(path.join(FRONTEND_ROOT, "src/components/admin/AdminDashboardPage.jsx"), "utf8");
+  assert.ok(adminSrc.includes("estimated_cost_usd"), "AdminDashboardPage must render backend estimated AI cost");
 });
 
 

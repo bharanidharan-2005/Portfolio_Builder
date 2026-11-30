@@ -1368,6 +1368,64 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
         setTerminalLogs(prev => [...prev, { type: "system", text: `[SYSTEM] Workspace canvas reset.` }]);
     };
 
+    // Warn user before leaving/refreshing while unsaved edits are queued or failed
+    useEffect(() => {
+        if (isPublicPreview) return undefined;
+        const hasPendingWork = saveStatus === 'dirty' || saveStatus === 'saving' || saveStatus === 'error';
+        if (!hasPendingWork) return undefined;
+        const handleBeforeUnload = (e) => {
+            e.preventDefault();
+            e.returnValue = '';
+        };
+        window.addEventListener('beforeunload', handleBeforeUnload);
+        return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+    }, [isPublicPreview, saveStatus]);
+
+    const reloadWorkspace = async () => {
+        if (isPublicPreview) return;
+        const pidParam = portfolioId ? { portfolio_id: portfolioId } : {};
+        const [pagesRes, settingsRes] = await Promise.all([
+            API.get('pages/', { params: pidParam }),
+            API.get('portfolio-settings/', { params: pidParam }),
+        ]);
+        if (settingsRes.data) {
+            setGlobalBg(settingsRes.data.globalBg || null);
+            setGlobalFont(settingsRes.data.globalFont || 'font-inter');
+            const loadedCfg = settingsRes.data.themeConfig || {};
+            if (loadedCfg.baseFontSize) setCustomFontSize(loadedCfg.baseFontSize);
+            if (loadedCfg.accentColor !== undefined) setCustomAccentColor(loadedCfg.accentColor || null);
+            if (loadedCfg.buttonStyle) setButtonStyle(loadedCfg.buttonStyle);
+            if (loadedCfg.sectionSpacing) setSectionSpacing(loadedCfg.sectionSpacing);
+            if (setUserData) {
+                setUserData(prev => ({
+                    ...prev,
+                    frontpageTemplate: settingsRes.data.frontpageTemplate || 'template1',
+                    ...(settingsRes.data.theme ? { theme: settingsRes.data.theme } : {}),
+                }));
+            }
+            setPortfolioMeta(prev => ({
+                ...prev,
+                id: settingsRes.data.id || portfolioId || prev.id,
+                title: settingsRes.data.title || prev.title,
+                slug: settingsRes.data.slug || prev.slug,
+                isPublished: Boolean(settingsRes.data.isPublished),
+                seoTitle: settingsRes.data.seoTitle || '',
+                seoDescription: settingsRes.data.seoDescription || '',
+                publishedUrl: settingsRes.data.publishedUrl || '',
+                careerTrack: settingsRes.data.careerTrack || 'software_developer',
+            }));
+        }
+        if (Array.isArray(pagesRes.data) && pagesRes.data.length > 0) {
+            setPages(pagesRes.data);
+            const firstPage = pagesRes.data[0];
+            setActivePageState(firstPage.name);
+            setSections(sanitizeAndSortSections(firstPage.sections || []));
+            lastLoadedPage.current = firstPage.name;
+            setSaveStatus('saved');
+            setLastSavedAt(Date.now());
+        }
+    };
+
     const value = {
         isPublicPreview,
         userData,
@@ -1432,6 +1490,7 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
         portfolioMeta,
         setPortfolioMeta,
         updatePortfolioSettings,
+        reloadWorkspace,
     };
 
     return (

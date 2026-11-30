@@ -12,6 +12,7 @@ from ..services.tracking import record_activity
 from .ai import (
     AICreditThrottle,
     AIKeyMissingError,
+    _enforce_ai_quota,
     extract_clean_json_payload,
     generate_text_with_fallback,
     track_ai_outcome,
@@ -65,6 +66,10 @@ class ResumeUploadAPIView(APIView):
         return None
 
     def post(self, request):
+        quota_res = _enforce_ai_quota(request.user)
+        if quota_res is not None:
+            return quota_res
+
         uploaded = request.FILES.get('resume')
         if not uploaded:
             return Response({'error': 'No resume file provided.'}, status=status.HTTP_400_BAD_REQUEST)

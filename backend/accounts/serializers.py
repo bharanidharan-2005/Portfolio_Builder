@@ -67,3 +67,24 @@ class ResetPasswordSerializer(serializers.Serializer):
 class ProfileUpdateSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=100, trim_whitespace=True, required=False)
     avatar = serializers.CharField(max_length=16, required=False, allow_blank=True)
+    career_stage = serializers.CharField(max_length=48, required=False, allow_blank=True)
+    target_role = serializers.CharField(max_length=120, required=False, allow_blank=True)
+    career_profile = serializers.DictField(required=False)
+    onboarding_completed = serializers.BooleanField(required=False)
+    onboarding_skipped = serializers.BooleanField(required=False)
+
+    def validate_career_profile(self, value):
+        if not isinstance(value, dict):
+            raise serializers.ValidationError("career_profile must be a JSON object.")
+        allowed = {'skills', 'education', 'projects', 'interests', 'bio'}
+        clean = {}
+        for k, v in value.items():
+            if k not in allowed:
+                continue
+            if k == 'skills' and isinstance(v, list):
+                clean[k] = [str(item).strip()[:60] for item in v if str(item).strip()][:30]
+            elif k == 'interests' and isinstance(v, list):
+                clean[k] = [str(item).strip()[:60] for item in v if str(item).strip()][:20]
+            elif k in ('education', 'projects', 'bio'):
+                clean[k] = str(v).strip()[:800] if v is not None else ''
+        return clean

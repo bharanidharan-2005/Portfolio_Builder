@@ -1,11 +1,13 @@
 import { useState, useEffect } from "react";
-import { X, User, Shield, HardDrive, Palette, AlertTriangle, Trash2, Loader2, CheckCircle2, ExternalLink, LogOut, Globe, Copy, Check, Download, Sun, Moon, Sparkles } from "lucide-react";
+import { X, User, Shield, HardDrive, Palette, AlertTriangle, Trash2, Loader2, CheckCircle2, ExternalLink, LogOut, Globe, Copy, Check, Download, Sun, Moon, Sparkles, History, RotateCcw } from "lucide-react";
 import { API, clearAuthTokens } from "../../api";
 import { useAppContext } from "../../context/AppContext";
+import { useWorkspace } from "../../context/WorkspaceContext";
 import { notify } from "../../toast";
 
 export default function SettingsModal({ isOpen, onClose, userData, setUserData, themeMode, onLogout, onDeploy, onExportZip, onResetWorkspace, portfolioMeta, updatePortfolioSettings }) {
     const { themeSetting, setThemeSetting } = useAppContext();
+    const { reloadWorkspace } = useWorkspace();
     const isLight = themeMode === 'light';
     const isSystem = themeMode === 'system';
     const [activeTab, setActiveTab] = useState("account");
@@ -22,6 +24,29 @@ export default function SettingsModal({ isOpen, onClose, userData, setUserData, 
     const [currentPw, setCurrentPw] = useState("");
     const [newPw, setNewPw] = useState("");
     const [updatingPw, setUpdatingPw] = useState(false);
+    const [versions, setVersions] = useState([]);
+    const [versionsLoading, setVersionsLoading] = useState(false);
+    const [snapshotLabel, setSnapshotLabel] = useState("");
+    const [savingSnapshot, setSavingSnapshot] = useState(false);
+    const [restoringVersionId, setRestoringVersionId] = useState(null);
+
+    useEffect(() => {
+        if (!isOpen || activeTab !== "workspace" || !portfolioMeta?.id) return;
+        let cancelled = false;
+        API.get(`portfolios/${portfolioMeta.id}/versions/`)
+            .then((res) => {
+                if (!cancelled) {
+                    setVersions(res.data?.versions || []);
+                }
+            })
+            .catch(() => {})
+            .finally(() => {
+                if (!cancelled) setVersionsLoading(false);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [isOpen, activeTab, portfolioMeta?.id]);
 
     const syncKey = isOpen
         ? `${userData?.name || ""}|${userData?.avatar || ""}|${portfolioMeta?.seoTitle || ""}|${portfolioMeta?.seoDescription || ""}`
@@ -240,6 +265,26 @@ export default function SettingsModal({ isOpen, onClose, userData, setUserData, 
                                                     : (isLight ? 'bg-slate-100 border-slate-200 text-slate-600' : 'bg-slate-900/50 border-slate-800 text-slate-400')
                                             }`} 
                                         />
+                                    </div>
+
+                                    {/* Plan & AI Credit Allowance */}
+                                    <div className={`p-3.5 rounded-xl border max-w-md space-y-2 ${isLight ? 'bg-slate-50 border-slate-200' : 'bg-[#111218] border-slate-800'}`}>
+                                        <div className="flex items-center justify-between text-xs">
+                                            <span className="font-bold uppercase tracking-wider text-indigo-400">
+                                                {(userData?.plan || "free").toUpperCase()} Plan
+                                            </span>
+                                            <span className={isLight ? 'text-slate-600' : 'text-slate-400'}>
+                                                {userData?.monthlyAiCreditsUsed ?? 0} / {userData?.planLimits?.monthly_ai_credits ?? 100} AI credits (30d)
+                                            </span>
+                                        </div>
+                                        <div className={`h-1.5 w-full rounded-full overflow-hidden ${isLight ? 'bg-slate-200' : 'bg-slate-800'}`}>
+                                            <div
+                                                className="h-full bg-indigo-500 rounded-full transition-all"
+                                                style={{
+                                                    width: `${Math.min(100, Math.round(((userData?.monthlyAiCreditsUsed ?? 0) / Math.max(1, userData?.planLimits?.monthly_ai_credits ?? 100)) * 100))}%`,
+                                                }}
+                                            />
+                                        </div>
                                     </div>
 
                                     <div className="pt-4 mt-2 border-t border-slate-700/30 space-y-3 max-w-md">
@@ -486,6 +531,95 @@ export default function SettingsModal({ isOpen, onClose, userData, setUserData, 
                                                 placeholder="Short OpenGraph / search description (optional)"
                                                 className={`w-full px-3 py-2 rounded-xl border text-xs resize-none ${isLight ? 'bg-slate-50 border-slate-300 text-slate-900' : 'bg-[#0B0C10] border-slate-700 text-white'}`}
                                             />
+                                        </div>
+                                    )}
+
+                                    {/* Version History Snapshots */}
+                                    {portfolioMeta?.id && (
+                                        <div className={`p-3.5 sm:p-5 rounded-2xl border space-y-3 ${isLight ? 'border-slate-200 bg-white' : 'border-slate-800 bg-[#111218]'}`}>
+                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                <div className="flex items-center gap-2">
+                                                    <History className="w-4 h-4 text-indigo-400" />
+                                                    <span className={`text-xs font-bold uppercase tracking-wider ${isLight ? 'text-slate-700' : 'text-slate-300'}`}>
+                                                        Version History
+                                                    </span>
+                                                </div>
+                                                <span className="text-[11px] text-slate-400">
+                                                    {versions.length} saved snapshot{versions.length === 1 ? "" : "s"}
+                                                </span>
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                <input
+                                                    type="text"
+                                                    value={snapshotLabel}
+                                                    onChange={(e) => setSnapshotLabel(e.target.value)}
+                                                    placeholder="Checkpoint label (e.g. Before layout redesign)"
+                                                    className={`flex-1 min-w-0 px-3 py-2 rounded-xl border text-xs ${isLight ? 'bg-slate-50 border-slate-300 text-slate-900' : 'bg-[#0B0C10] border-slate-700 text-white'}`}
+                                                />
+                                                <button
+                                                    type="button"
+                                                    disabled={savingSnapshot}
+                                                    onClick={async () => {
+                                                        setSavingSnapshot(true);
+                                                        try {
+                                                            const res = await API.post(`portfolios/${portfolioMeta.id}/versions/`, {
+                                                                label: snapshotLabel.trim() || `Checkpoint ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`,
+                                                            });
+                                                            if (res.data?.version) {
+                                                                setVersions((prev) => [res.data.version, ...prev]);
+                                                            }
+                                                            setSnapshotLabel("");
+                                                            notify("Portfolio snapshot saved.", "success");
+                                                        } catch (err) {
+                                                            notify(err.response?.data?.error || "Failed to save snapshot.", "error");
+                                                        } finally {
+                                                            setSavingSnapshot(false);
+                                                        }
+                                                    }}
+                                                    className="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold cursor-pointer shrink-0 disabled:opacity-50"
+                                                >
+                                                    {savingSnapshot ? "Saving..." : "Save Snapshot"}
+                                                </button>
+                                            </div>
+                                            {versionsLoading ? (
+                                                <p className="text-xs text-slate-400">Loading snapshots...</p>
+                                            ) : versions.length === 0 ? (
+                                                <p className="text-[11px] text-slate-400">Save a snapshot before major edits so you can restore anytime.</p>
+                                            ) : (
+                                                <div className="space-y-1.5 max-h-40 overflow-y-auto custom-scrollbar pr-1">
+                                                    {versions.map((ver) => (
+                                                        <div key={ver.id} className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs ${isLight ? 'bg-slate-50 border-slate-200' : 'bg-slate-900/50 border-slate-800'}`}>
+                                                            <div className="min-w-0">
+                                                                <p className="font-semibold truncate">{ver.label}</p>
+                                                                <p className="text-[10px] text-slate-400">
+                                                                    {ver.pages_count || 1} page(s) · {ver.created_at ? new Date(ver.created_at).toLocaleString() : ""}
+                                                                </p>
+                                                            </div>
+                                                            <button
+                                                                type="button"
+                                                                disabled={restoringVersionId === ver.id}
+                                                                onClick={async () => {
+                                                                    setRestoringVersionId(ver.id);
+                                                                    try {
+                                                                        await API.post(`portfolios/${portfolioMeta.id}/versions/${ver.id}/restore/`);
+                                                                        await reloadWorkspace?.();
+                                                                        notify(`Restored "${ver.label}".`, "success");
+                                                                        onClose();
+                                                                    } catch (err) {
+                                                                        notify(err.response?.data?.error || "Restore failed.", "error");
+                                                                    } finally {
+                                                                        setRestoringVersionId(null);
+                                                                    }
+                                                                }}
+                                                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-indigo-500/40 text-indigo-400 hover:bg-indigo-500/15 text-[11px] font-semibold cursor-pointer shrink-0"
+                                                            >
+                                                                <RotateCcw className="w-3 h-3" />
+                                                                <span>{restoringVersionId === ver.id ? "Restoring..." : "Restore"}</span>
+                                                            </button>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
                                         </div>
                                     )}
 
