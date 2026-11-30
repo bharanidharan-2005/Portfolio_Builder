@@ -125,12 +125,12 @@ export function getDeviceHiddenSummary(responsive) {
 }
 
 const FONT_SCALE_CLASSES = {
-  sm: "text-[14px]",
+  sm: "text-sm",
   base: "",
-  lg: "text-[17px]",
+  lg: "text-lg",
 };
 
-const MAX_WIDTH_CLASSES = {
+const INNER_MAX_WIDTH_CLASSES = {
   narrow: "max-w-3xl mx-auto",
   standard: "max-w-6xl mx-auto",
   wide: "max-w-7xl mx-auto",
@@ -138,16 +138,21 @@ const MAX_WIDTH_CLASSES = {
 };
 
 const PADDING_Y_CLASSES = {
-  compact: "py-3 sm:py-4",
+  compact: "py-2 sm:py-3",
   normal: "",
-  spacious: "py-8 sm:py-12",
+  spacious: "py-10 sm:py-14",
+};
+
+const SECTION_PADDING_Y_CLASSES = {
+  compact: "py-3 sm:py-5",
+  spacious: "py-14 sm:py-20 md:py-28",
 };
 
 const MARGIN_Y_CLASSES = {
   none: "",
-  sm: "my-2 sm:my-3",
-  md: "my-4 sm:my-6",
-  lg: "my-8 sm:my-12",
+  sm: "my-2 sm:my-4",
+  md: "my-6 sm:my-8",
+  lg: "my-10 sm:my-16",
 };
 
 const GLOBAL_SPACING_CLASSES = {
@@ -164,8 +169,8 @@ const ALIGN_CLASSES = {
 
 const MOBILE_ALIGN_CLASSES = {
   inherit: "",
-  left: "max-md:text-left",
-  center: "max-md:text-center",
+  left: "max-md:!text-left",
+  center: "max-md:!text-center",
 };
 
 const BG_STYLE_CLASSES = {
@@ -204,7 +209,7 @@ export function buildSectionStyleClasses(meta, globalSpacing = "normal") {
 
   return [
     FONT_SCALE_CLASSES[design.fontScale] || "",
-    MAX_WIDTH_CLASSES[layout.maxWidth] || "w-full",
+    INNER_MAX_WIDTH_CLASSES[layout.maxWidth] || "w-full",
     PADDING_Y_CLASSES[layout.paddingY] || GLOBAL_SPACING_CLASSES[globalSpacing] || "",
     MARGIN_Y_CLASSES[layout.marginY] || "",
     ALIGN_CLASSES[layout.alignment] || "",
@@ -218,10 +223,18 @@ export function buildSectionStyleClasses(meta, globalSpacing = "normal") {
     .join(" ");
 }
 
+export function buildInnerMaxWidthClass(maxWidth, fallback = "max-w-5xl mx-auto") {
+  return INNER_MAX_WIDTH_CLASSES[maxWidth] || fallback;
+}
+
+export function buildSectionPaddingYClass(paddingY, fallback = "py-8 sm:py-12 md:py-16") {
+  return SECTION_PADDING_Y_CLASSES[paddingY] || fallback;
+}
+
 export function buildHeadingWeightClass(headingWeight) {
   if (headingWeight === "bold") return "font-bold";
   if (headingWeight === "extrabold") return "font-extrabold";
-  return "";
+  return "font-black";
 }
 
 export function buildButtonShapeClass(buttonStyle) {

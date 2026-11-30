@@ -231,6 +231,9 @@ test("Visual Studio editor upgrades preserve single renderer, Escape cancel, und
   const renderPageSrc = fs.readFileSync(path.join(FRONTEND_ROOT, "src/canvas/RenderPageContent.jsx"), "utf8");
   assert.ok(renderPageSrc.includes("overflow-visible"), "Hero wrapper must allow See Live / Projects dropdowns to extend cleanly");
   assert.ok(renderPageSrc.includes("openMenu === 'live'"), "See Live dropdown must support click/tap toggling");
+  assert.ok(!renderPageSrc.includes("columns === 2 ? 1"), "Projects grid must honor 2-column layout selection");
+  assert.ok(renderPageSrc.includes("buildInnerMaxWidthClass"), "RenderPageContent must apply Container Max Width to inner containers");
+  assert.ok(renderPageSrc.includes("buildSectionPaddingYClass"), "RenderPageContent must apply Vertical Padding controls to inner containers");
 
   const canvasSrc = fs.readFileSync(path.join(FRONTEND_ROOT, "src/canvas/CanvasContainer.jsx"), "utf8");
   assert.ok(canvasSrc.includes("data-viewport={canvasViewport}"), "CanvasContainer must stamp data-viewport for responsive framing");

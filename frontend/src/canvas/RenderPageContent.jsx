@@ -14,7 +14,9 @@ import {
     buildButtonShapeClass,
     buildGridColumnsClass,
     buildHeadingWeightClass,
+    buildInnerMaxWidthClass,
     buildResponsiveVisibilityClasses,
+    buildSectionPaddingYClass,
     buildSectionStyleClasses,
     getSectionEditorMeta,
 } from "../utils/editorConfig";
@@ -129,6 +131,18 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
     const responsiveVisibilityClass = buildResponsiveVisibilityClasses(editorMeta.responsive, isPreview);
     const headingWeightOverride = buildHeadingWeightClass(editorMeta.design?.headingWeight);
     const btnShapeClass = buildButtonShapeClass(globalButtonStyle);
+    const layoutAlign = editorMeta.layout?.alignment || "default";
+    const isLeftAlign = layoutAlign === "left";
+    const isCenterAlign = layoutAlign === "center";
+    const sectionTextAlignClass = isLeftAlign ? "text-left" : isCenterAlign ? "text-center" : "";
+    const headingRowAlignClass = isLeftAlign ? "justify-start text-left" : "justify-center text-center";
+    const headingTextAlignClass = isLeftAlign ? "text-left" : "text-center";
+    const innerWidthDefault6xl = buildInnerMaxWidthClass(editorMeta.layout?.maxWidth, "max-w-6xl mx-auto");
+    const innerWidthDefault5xl = buildInnerMaxWidthClass(editorMeta.layout?.maxWidth, "max-w-5xl mx-auto");
+    const innerWidthDefault4xl = buildInnerMaxWidthClass(editorMeta.layout?.maxWidth, "max-w-4xl mx-auto");
+    const sectionPaddingStd = buildSectionPaddingYClass(editorMeta.layout?.paddingY, "py-8 sm:py-12 md:py-16");
+    const sectionPaddingTall = buildSectionPaddingYClass(editorMeta.layout?.paddingY, "py-8 sm:py-16 md:py-24");
+    const projectCols = Number(editorMeta.layout?.columns) || 2;
     const sectionBgImageStyle = data.backgroundImage
         ? {
             backgroundImage: `linear-gradient(rgba(8,13,28,0.68), rgba(8,13,28,0.68)), url(${data.backgroundImage})`,
@@ -283,21 +297,28 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
 
             {/* 1. HERO SECTION */}
             {currentType === "hero" && (() => {
-                const shouldCenterHero = isImageHidden || !data.heroImage;
+                const shouldCenterHero = isCenterAlign || (!isLeftAlign && (isImageHidden || !data.heroImage));
+                const heroTextCls = isCenterAlign
+                    ? 'mx-auto text-center'
+                    : isLeftAlign
+                        ? 'mx-0 text-left'
+                        : shouldCenterHero
+                            ? 'mx-auto text-center'
+                            : 'mx-auto lg:mx-0 text-center lg:text-left';
 
                 return (
                 <motion.div 
                     {...fadeUpConfig}
-                    className={`py-8 sm:py-12 md:py-16 px-4 sm:px-8 md:px-12 relative rounded-3xl bg-transparent overflow-visible`}
+                    className={`${sectionPaddingStd} px-4 sm:px-8 md:px-12 relative rounded-3xl bg-transparent overflow-visible`}
                 >
                     <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-3xl">
                         <HeroParticles isDark={!isLightCanvas} />
                     </div>
                     
-                    <div className={`relative z-10 w-full max-w-6xl mx-auto flex flex-col-reverse lg:flex-row items-center justify-between gap-8 sm:gap-10 lg:gap-8 xl:gap-12 min-w-0 ${shouldCenterHero ? 'justify-center' : ''}`}>
+                    <div className={`relative z-10 w-full ${innerWidthDefault6xl} flex flex-col-reverse lg:flex-row items-center justify-between gap-8 sm:gap-10 lg:gap-8 xl:gap-12 min-w-0 ${shouldCenterHero ? 'justify-center' : ''}`}>
                         
                         {/* LEFT COLUMN: TEXT */}
-                        <div className={`flex-1 min-w-0 space-y-5 sm:space-y-6 flex flex-col w-full ${shouldCenterHero ? 'items-center text-center max-w-4xl' : 'items-center lg:items-start text-center lg:text-left'}`}>
+                        <div className={`flex-1 min-w-0 space-y-5 sm:space-y-6 flex flex-col w-full ${isCenterAlign ? 'items-center text-center max-w-4xl' : isLeftAlign ? 'items-start text-left' : shouldCenterHero ? 'items-center text-center max-w-4xl' : 'items-center lg:items-start text-center lg:text-left'}`}>
                             
                             {/* Status Indicator */}
                             <motion.div 
@@ -308,13 +329,13 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                                 <span className={textSecondary}>Open to opportunities</span>
                             </motion.div>
 
-                            <div className={`space-y-3 sm:space-y-4 w-full min-w-0 ${fontSzClass} flex flex-col ${shouldCenterHero ? 'items-center text-center' : 'items-center lg:items-start text-center lg:text-left'}`}>
+                            <div className={`space-y-3 sm:space-y-4 w-full min-w-0 ${fontSzClass} flex flex-col ${isCenterAlign ? 'items-center text-center' : isLeftAlign ? 'items-start text-left' : shouldCenterHero ? 'items-center text-center' : 'items-center lg:items-start text-center lg:text-left'}`}>
                                 <motion.h1
                                     initial={{ opacity: 0, y: 15 }}
                                     whileInView={{ opacity: 1, y: 0 }}
                                     viewport={{ once: false, amount: 0.1 }}
                                     transition={springTransition}
-                                    className={`font-display font-black tracking-tight leading-[1.08] w-full max-w-full text-2xl sm:text-4xl md:text-5xl lg:text-4xl xl:text-5xl 2xl:text-6xl break-words hyphens-auto ${textPrimary} overflow-hidden ${shouldCenterHero ? 'mx-auto text-center' : 'mx-auto lg:mx-0 text-center lg:text-left'}`}
+                                    className={`font-display ${headingWeightOverride} tracking-tight leading-[1.08] w-full max-w-full text-2xl sm:text-4xl md:text-5xl lg:text-4xl xl:text-5xl 2xl:text-6xl break-words hyphens-auto ${textPrimary} overflow-hidden ${heroTextCls}`}
                                 >
                                     <TextElement
                                         value={data.heading || "YOUR NAME"}
@@ -329,7 +350,7 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                                     viewport={{ once: false, amount: 0.1 }}
                                     transition={{ ...springTransition, delay: 0.1 }}
                                     style={accentTextStyle}
-                                    className={`text-base sm:text-xl md:text-2xl font-bold w-full max-w-full min-w-0 break-words ${accentText} ${shouldCenterHero ? 'text-center' : 'text-center lg:text-left'}`}
+                                    className={`text-base sm:text-xl md:text-2xl font-bold w-full max-w-full min-w-0 break-words ${accentText} ${heroTextCls}`}
                                 >
                                     <TextElement 
                                         value={data.subheading || "Professional Headline"}
@@ -343,7 +364,7 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                                     whileInView={{ opacity: 1, y: 0 }} 
                                     viewport={{ once: false, amount: 0.1 }}
                                     transition={{ ...springTransition, delay: 0.15 }}
-                                    className={`text-xs sm:text-sm md:text-base lg:text-lg leading-relaxed w-full max-w-2xl min-w-0 font-medium ${textSecondary} break-words ${shouldCenterHero ? 'mx-auto text-center' : 'mx-auto lg:mx-0 text-center lg:text-left'}`}
+                                    className={`text-xs sm:text-sm md:text-base lg:text-lg leading-relaxed w-full max-w-2xl min-w-0 font-medium ${textSecondary} break-words ${heroTextCls}`}
                                 >
                                     <TextElement 
                                         multiline
@@ -359,9 +380,9 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                                 whileInView={{ opacity: 1, y: 0 }} 
                                 viewport={{ once: false, amount: 0.1 }}
                                 transition={{ ...springTransition, delay: 0.2 }}
-                                className={`flex flex-col gap-4 sm:gap-6 pt-2 sm:pt-4 w-full ${shouldCenterHero ? 'items-center' : 'items-center lg:items-start'}`}
+                                className={`flex flex-col gap-4 sm:gap-6 pt-2 sm:pt-4 w-full ${isCenterAlign ? 'items-center' : isLeftAlign ? 'items-start' : shouldCenterHero ? 'items-center' : 'items-center lg:items-start'}`}
                             >
-                                <div className={`flex flex-col sm:flex-row flex-wrap items-center gap-3 sm:gap-4 w-full ${shouldCenterHero ? 'justify-center' : 'justify-center lg:justify-start'}`}>
+                                <div className={`flex flex-col sm:flex-row flex-wrap items-center gap-3 sm:gap-4 w-full ${isCenterAlign ? 'justify-center' : isLeftAlign ? 'justify-start' : shouldCenterHero ? 'justify-center' : 'justify-center lg:justify-start'}`}>
                                     <motion.button 
                                         whileHover={{ scale: 1.05 }}
                                         whileTap={{ scale: 0.95 }}
@@ -403,7 +424,7 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                                 
                                 {/* Sleek Side-by-Side Dropdowns */}
                                 {(heroLiveOptions.length > 0 || heroDesignOptions.length > 0) && (
-                                    <div ref={heroMenusRef} className={`relative z-[100] flex flex-wrap items-center gap-3 w-full mt-2 ${shouldCenterHero ? 'justify-center' : 'justify-center lg:justify-start'}`}>
+                                    <div ref={heroMenusRef} className={`relative z-[100] flex flex-wrap items-center gap-3 w-full mt-2 ${isCenterAlign ? 'justify-center' : isLeftAlign ? 'justify-start' : shouldCenterHero ? 'justify-center' : 'justify-center lg:justify-start'}`}>
                                         
                                         {/* See Live Dropdown */}
                                         {heroLiveOptions.length > 0 && (
@@ -584,12 +605,12 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
 
             {/* 2. ABOUT SECTION */}
             {currentType === "about" && (
-                <motion.div {...fadeUpConfig} className={`py-10 sm:py-16 md:py-24 px-4 sm:px-6 md:px-12 relative rounded-2xl sm:rounded-[3rem] border border-white/5 shadow-2xl ${cardBg} backdrop-blur-3xl overflow-hidden my-6 sm:my-8 mx-0 sm:mx-4 md:mx-8`}>
+                <motion.div {...fadeUpConfig} className={`${sectionPaddingTall} px-4 sm:px-6 md:px-12 relative rounded-2xl sm:rounded-[3rem] border border-white/5 shadow-2xl ${cardBg} backdrop-blur-3xl overflow-hidden`}>
                     {/* Subtle Internal Glow */}
                     <div className="absolute top-0 right-0 w-[50%] h-[50%] bg-blue-500/5 rounded-full blur-[80px]"></div>
                     <div className="absolute bottom-0 left-0 w-[50%] h-[50%] bg-purple-500/5 rounded-full blur-[80px]"></div>
                     
-                    <div className="flex flex-wrap justify-center items-center gap-8 sm:gap-12 relative z-10 w-full max-w-6xl mx-auto">
+                    <div className={`flex flex-wrap justify-center items-center gap-8 sm:gap-12 relative z-10 w-full ${innerWidthDefault6xl}`}>
                         {customSideImage && !isImageHidden && (
                             <motion.div 
                                 initial={{ opacity: 0, scale: 0.9 }}
@@ -646,13 +667,13 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                                 )}
                             </motion.div>
                         )}
-                        <div className={`flex-[1_1_300px] space-y-4 sm:space-y-6 w-full ${(!customSideImage || isImageHidden) ? 'text-center flex flex-col items-center' : 'text-center lg:text-left'}`}>
+                        <div className={`flex-[1_1_300px] space-y-4 sm:space-y-6 w-full ${isLeftAlign ? 'text-left flex flex-col items-start' : (isCenterAlign || !customSideImage || isImageHidden) ? 'text-center flex flex-col items-center' : 'text-center lg:text-left'}`}>
                             <motion.div 
                                 initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: false }}
-                                className="flex items-center gap-3 sm:gap-4 w-full" style={{ justifyContent: (!customSideImage || isImageHidden) ? 'center' : 'flex-start' }}
+                                className={`flex items-center gap-3 sm:gap-4 w-full ${isLeftAlign ? 'justify-start' : (isCenterAlign || !customSideImage || isImageHidden) ? 'justify-center' : 'justify-start'}`}
                             >
-                                <span className={`h-px w-8 sm:w-12 bg-blue-500/50 hidden lg:block ${(!customSideImage || isImageHidden) ? 'lg:hidden' : ''}`}></span>
-                                <h2 className={`text-2xl sm:text-3xl md:text-4xl uppercase font-display font-black tracking-widest ${textPrimary}`}>
+                                {!isLeftAlign && <span className={`h-px w-8 sm:w-12 bg-blue-500/50 hidden lg:block ${(!customSideImage || isImageHidden) ? 'lg:hidden' : ''}`}></span>}
+                                <h2 className={`text-2xl sm:text-3xl md:text-4xl uppercase font-display ${headingWeightOverride} tracking-widest ${textPrimary} ${sectionTextAlignClass}`}>
                                     <TextElement 
                                         value={data.title || "About Me"} 
                                         placeholder="About Me" 
@@ -662,7 +683,7 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                                 <span className={`h-px w-8 sm:w-12 bg-blue-500/50 hidden lg:block ${(!customSideImage || isImageHidden) ? 'lg:hidden' : ''}`}></span>
                             </motion.div>
                             
-                            <div className={`text-base sm:text-lg md:text-xl leading-relaxed break-words w-full max-w-3xl font-medium ${textSecondary}`}>
+                            <div className={`text-base sm:text-lg md:text-xl leading-relaxed break-words w-full max-w-3xl font-medium ${textSecondary} ${sectionTextAlignClass}`}>
                                 <TextElement 
                                     multiline 
                                     value={data.bio || ""}
@@ -677,13 +698,13 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
 
             {/* 3. EDUCATION SECTION */}
             {currentType === "education" && (
-                <motion.div {...fadeUpConfig} className="space-y-6 py-8 sm:py-12 md:py-16 px-2 sm:px-4">
+                <motion.div {...fadeUpConfig} className={`space-y-6 ${sectionPaddingStd} px-2 sm:px-4 ${innerWidthDefault5xl}`}>
                     <motion.div 
                         initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: false }}
-                        className="flex items-center justify-center gap-3 sm:gap-4 w-full mb-8 sm:mb-12"
+                        className={`flex items-center ${headingRowAlignClass} gap-3 sm:gap-4 w-full mb-8 sm:mb-12`}
                     >
-                        <span className={`h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block`}></span>
-                        <h2 className={`text-2xl sm:text-3xl md:text-4xl uppercase font-display font-black tracking-widest text-center ${textPrimary}`}>
+                        {!isLeftAlign && <span className="h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block"></span>}
+                        <h2 className={`text-2xl sm:text-3xl md:text-4xl uppercase font-display ${headingWeightOverride} tracking-widest ${headingTextAlignClass} ${textPrimary}`}>
                             <TextElement 
                                 value={data.title || "Educational Background"}
                                 placeholder="Educational Background"
@@ -798,13 +819,13 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
 
             {/* 4. SKILLS SECTION */}
             {currentType === "skills" && (
-                <motion.div {...fadeUpConfig} className="space-y-6 sm:space-y-8 py-8 sm:py-12 md:py-16 px-2 sm:px-4">
+                <motion.div {...fadeUpConfig} className={`space-y-6 sm:space-y-8 ${sectionPaddingStd} px-2 sm:px-4 ${innerWidthDefault5xl}`}>
                     <motion.div 
                         initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: false }}
-                        className="flex items-center justify-center gap-3 sm:gap-4 w-full mb-8 sm:mb-12"
+                        className={`flex items-center ${headingRowAlignClass} gap-3 sm:gap-4 w-full mb-8 sm:mb-12`}
                     >
-                        <span className={`h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block`}></span>
-                        <h2 className={`text-2xl sm:text-3xl md:text-4xl uppercase font-display font-black tracking-widest text-center ${textPrimary}`}>
+                        {!isLeftAlign && <span className="h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block"></span>}
+                        <h2 className={`text-2xl sm:text-3xl md:text-4xl uppercase font-display ${headingWeightOverride} tracking-widest ${headingTextAlignClass} ${textPrimary}`}>
                             <TextElement 
                                 value={data.title || "Core Expertise"}
                                 placeholder="Core Expertise"
@@ -814,7 +835,7 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                         <span className={`h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block`}></span>
                     </motion.div>
                     
-                    <div className="flex flex-col gap-4 sm:gap-6 pt-2 w-full max-w-5xl mx-auto px-1 sm:px-2">
+                    <div className={`flex flex-col gap-4 sm:gap-6 pt-2 w-full ${innerWidthDefault5xl} px-1 sm:px-2`}>
                         {(data.items || []).length === 0 && isPreview && (
                             <div className={`p-8 sm:p-12 flex flex-col items-center justify-center text-center rounded-2xl sm:rounded-3xl border ${borderClass} ${cardBg} w-full shadow-sm`}>
                                 <div className="w-14 h-14 sm:w-16 sm:h-16 mb-4 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-500/50">
@@ -975,13 +996,13 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
 
             {/* 5. PROJECTS SECTION */}
             {currentType === "projects_grid" && (
-                <div className="space-y-6 sm:space-y-8 py-8 sm:py-12 md:py-16">
+                <div className={`space-y-6 sm:space-y-8 ${sectionPaddingStd}`}>
                     <motion.div 
                         initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: false }}
-                        className="flex items-center justify-center gap-3 sm:gap-4 w-full mb-8 sm:mb-12"
+                        className={`flex items-center ${headingRowAlignClass} gap-3 sm:gap-4 w-full mb-8 sm:mb-12 ${innerWidthDefault5xl} px-2`}
                     >
-                        <span className={`h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block`}></span>
-                        <h2 className={`text-2xl sm:text-3xl md:text-4xl uppercase font-display font-black tracking-widest text-center ${textPrimary}`}>
+                        {!isLeftAlign && <span className="h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block"></span>}
+                        <h2 className={`text-2xl sm:text-3xl md:text-4xl uppercase font-display ${headingWeightOverride} tracking-widest ${headingTextAlignClass} ${textPrimary}`}>
                             <TextElement 
                                 value={data.title || "Showcase of Innovations"}
                                 placeholder="Showcase of Innovations"
@@ -991,7 +1012,7 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                         <span className={`h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block`}></span>
                     </motion.div>
                     
-                    <div className={`grid ${buildGridColumnsClass(editorMeta.layout?.columns === 2 ? 1 : editorMeta.layout?.columns, editorMeta.responsive?.mobileColumns, "grid-cols-1")} gap-6 sm:gap-10 w-full max-w-5xl mx-auto px-2`}>
+                    <div data-mobile-cols={editorMeta.responsive?.mobileColumns || "1"} className={`grid ${buildGridColumnsClass(projectCols, editorMeta.responsive?.mobileColumns, "grid-cols-1 md:grid-cols-2")} gap-6 sm:gap-8 w-full ${innerWidthDefault5xl} px-2`}>
                         {(data.projects || []).length === 0 && isPreview && (
                             <div className={`p-8 sm:p-12 flex flex-col items-center justify-center text-center rounded-2xl sm:rounded-3xl border ${borderClass} ${cardBg} w-full shadow-sm`}>
                                 <div className="w-14 h-14 sm:w-16 sm:h-16 mb-4 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-500/50">
@@ -1022,7 +1043,7 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                             <div 
                                 key={i}
                                 id={`project-card-${i}`}
-                                className={`relative group p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-[2rem] border flex flex-col md:flex-row gap-5 md:gap-8 items-stretch shadow-md backdrop-blur-xl w-full overflow-hidden transition-all duration-300 ${cardBg} ${borderClass} hover:shadow-[0_20px_40px_rgb(0,0,0,0.2)] hover:border-white/20 z-10 hover:z-20`}
+                                className={`relative group p-4 sm:p-6 md:p-8 rounded-2xl sm:rounded-[2rem] border flex flex-col ${projectCols === 1 ? 'md:flex-row gap-5 md:gap-8' : 'gap-4'} items-stretch shadow-md backdrop-blur-xl w-full overflow-hidden transition-all duration-300 ${cardBg} ${borderClass} ${sectionTextAlignClass} hover:shadow-[0_20px_40px_rgb(0,0,0,0.2)] hover:border-white/20 z-10 hover:z-20`}
                             >
                                 <div style={accentTextStyle} className={`absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-0.5 transition-all duration-500 group-hover:w-full bg-current ${accentText}`}></div>
 
@@ -1037,9 +1058,9 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                                     </button>
                                 )}
 
-                                {/* LEFT: PROJECT IMAGE */}
+                                {/* LEFT / TOP: PROJECT IMAGE */}
                                 {hasProjImg && (
-                                    <div className={`w-full md:w-[45%] relative group/image shrink-0 rounded-[1.5rem] overflow-hidden ${trackBgLight} border ${borderClass} min-h-[220px] md:min-h-[280px] flex items-center justify-center`}>
+                                    <div className={`w-full ${projectCols === 1 ? 'md:w-[45%] min-h-[220px] md:min-h-[280px]' : 'h-48 sm:h-52'} relative group/image shrink-0 rounded-[1.5rem] overflow-hidden ${trackBgLight} border ${borderClass} flex items-center justify-center`}>
                                         <img src={project.projectImage} alt={project.title} className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover/image:scale-[1.03]" />
                                         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-50 group-hover/image:opacity-30 transition-opacity pointer-events-none"></div>
                                         
@@ -1092,9 +1113,9 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                                 )}
 
                                 {/* RIGHT: CONTENT */}
-                                <div className={`w-full ${hasProjImg ? 'md:w-[55%]' : 'items-center text-center'} flex flex-col py-2 relative z-10`}>
+                                <div className={`w-full ${hasProjImg && projectCols === 1 ? 'md:w-[55%]' : ''} ${isLeftAlign ? 'items-start text-left' : isCenterAlign ? 'items-center text-center' : (!hasProjImg ? 'items-center text-center' : '')} flex flex-col py-2 relative z-10`}>
                                     {!hasProjImg && !isPreview && (
-                                        <div className="relative inline-flex items-center justify-center px-4 py-2 mb-4 text-[10px] font-bold text-white bg-blue-600 rounded-lg cursor-pointer hover:bg-blue-700 w-max self-center shadow-md">
+                                        <div className={`relative inline-flex items-center justify-center px-4 py-2 mb-4 text-[10px] font-bold text-white bg-blue-600 rounded-lg cursor-pointer hover:bg-blue-700 w-max ${isLeftAlign ? 'self-start' : 'self-center'} shadow-md`}>
                                             <span>+ Add Project Image</span>
                                             <input 
                                                 type="file" 
@@ -1157,7 +1178,7 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                                         />
                                     </motion.div>
 
-                                    <div className="mt-6 flex flex-wrap gap-2.5">
+                                    <div className={`mt-6 flex flex-wrap gap-2.5 ${isCenterAlign ? 'justify-center' : isLeftAlign ? 'justify-start' : (!hasProjImg ? 'justify-center' : 'justify-start')}`}>
                                         {(project.tags || []).length > 0 ? (
                                             (project.tags || []).map((tag, tIdx) => {
                                                 const iconUrl = getSkillIconUrl(tag);
@@ -1278,7 +1299,7 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                     </div>
 
                     {data.githubUsername && data.githubUsername.trim() !== "" && (
-                        <div className={`w-full max-w-5xl mx-auto mt-16 p-4 sm:p-8 rounded-3xl border shadow-lg overflow-hidden ${cardBg} ${borderClass}`}>
+                        <div className={`w-full ${innerWidthDefault5xl} mt-16 p-4 sm:p-8 rounded-3xl border shadow-lg overflow-hidden ${cardBg} ${borderClass}`}>
                             <h3 style={accentTextStyle} className={`text-sm font-black tracking-widest uppercase mb-8 text-center w-full ${accentText}`}>
                                 Open Source Contributions
                             </h3>
@@ -1297,7 +1318,7 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                     )}
 
                     {!isPreview && (
-                        <div className="pt-10 w-full px-2 max-w-5xl mx-auto space-y-4">
+                        <div className={`pt-10 w-full px-2 ${innerWidthDefault5xl} space-y-4`}>
                             <button 
                                 onClick={(e) => { e.stopPropagation(); addArrayItem('projects', { title: "New Project", desc: "Brief description of the project.", tags: ["React", "Tailwind CSS"], projectUrl: "", githubUrl: "", category: "New Category", projectImage: null }); }}
                                 className={`w-full py-5 rounded-xl border border-dashed text-base font-bold opacity-50 hover:opacity-100 transition-all hover:bg-white/5 flex flex-col justify-center items-center ${textPrimary} ${borderClass}`}
@@ -1322,7 +1343,7 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
 
             {/* 6. CONTACT SECTION (FIXED FOR LIVE PREVIEW) */}
             {currentType === "contact" && (
-                <div className={`relative text-center py-16 mt-12 border-t ${borderClass}`}>
+                <div className={`relative ${isLeftAlign ? 'text-left' : 'text-center'} ${sectionPaddingTall} border-t ${borderClass} ${innerWidthDefault5xl}`}>
                     
                     {/* Ambient Animated Glow Orb */}
                     <motion.div 
@@ -1334,10 +1355,10 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                     <div className="relative z-10 px-2 sm:px-4">
                         <motion.div 
                             initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: false }}
-                            className="flex items-center justify-center gap-3 sm:gap-4 w-full mb-6"
+                            className={`flex items-center ${headingRowAlignClass} gap-3 sm:gap-4 w-full mb-6`}
                         >
-                            <span className={`h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block`}></span>
-                            <h2 className={`text-2xl sm:text-3xl md:text-4xl uppercase font-display font-black tracking-widest text-center ${textPrimary}`}>
+                            {!isLeftAlign && <span className="h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block"></span>}
+                            <h2 className={`text-2xl sm:text-3xl md:text-4xl uppercase font-display ${headingWeightOverride} tracking-widest ${headingTextAlignClass} ${textPrimary}`}>
                                 <TextElement 
                                     value={data.title || "Get In Touch"}
                                     placeholder="Get In Touch"
@@ -1352,7 +1373,7 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                             whileInView={{ opacity: 1 }}
                             viewport={{ once: false, amount: 0.1 }}
                             transition={{ delay: 0.1 }}
-                            className={`text-sm sm:text-base max-w-lg mx-auto leading-relaxed break-words font-medium ${textSecondary}`}
+                            className={`text-sm sm:text-base max-w-lg ${isLeftAlign ? '' : 'mx-auto'} leading-relaxed break-words font-medium ${textSecondary}`}
                         >
                             <TextElement 
                                 multiline 
@@ -1368,7 +1389,7 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                                 initial="hidden"
                                 whileInView="show"
                                 viewport={{ once: false, amount: 0.1 }}
-                                className="flex flex-wrap justify-center gap-2.5 sm:gap-4 mt-6 sm:mt-8 max-w-full"
+                                className={`flex flex-wrap ${isLeftAlign ? 'justify-start' : 'justify-center'} gap-2.5 sm:gap-4 mt-6 sm:mt-8 max-w-full`}
                             >
                                 {data.email && (
                                     <motion.span variants={staggerItem} whileHover={{ scale: 1.03 }} className={`px-4 sm:px-5 py-2 sm:py-2.5 border rounded-full text-xs sm:text-sm font-bold transition-colors shadow-sm max-w-full break-all ${badgeClass}`}>
@@ -1453,14 +1474,14 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
             )}
             {/* 6. WORK EXPERIENCE SECTION */}
             {currentType === 'experience' && (
-                <div className="py-8 sm:py-16 md:py-24 px-2 sm:px-4">
-                    <motion.div {...fadeUpConfig} className="max-w-4xl mx-auto space-y-8 sm:space-y-12">
+                <div className={`${sectionPaddingTall} px-2 sm:px-4 ${sectionTextAlignClass}`}>
+                    <motion.div {...fadeUpConfig} className={`${innerWidthDefault4xl} space-y-8 sm:space-y-12`}>
                         <motion.div 
                             initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: false }}
-                            className="flex items-center justify-center gap-3 sm:gap-4 w-full mb-8 sm:mb-12"
+                            className={`flex items-center ${headingRowAlignClass} gap-3 sm:gap-4 w-full mb-8 sm:mb-12`}
                         >
-                            <span className={`h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block`}></span>
-                            <h2 className={`text-2xl sm:text-3xl md:text-4xl uppercase font-display font-black tracking-widest text-center ${textPrimary}`}>
+                            {!isLeftAlign && <span className="h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block"></span>}
+                            <h2 className={`text-2xl sm:text-3xl md:text-4xl uppercase font-display ${headingWeightOverride} tracking-widest ${headingTextAlignClass} ${textPrimary}`}>
                                 <TextElement 
                                     value={data.title || "Work Experience"}
                                     placeholder="Work Experience"
@@ -1528,14 +1549,14 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
 
             {/* 7. SERVICES SECTION */}
             {currentType === 'services' && (
-                <div className="py-8 sm:py-16 md:py-24 px-3 sm:px-6">
-                    <motion.div {...fadeUpConfig} className="max-w-6xl mx-auto space-y-8 sm:space-y-12">
+                <div className={`${sectionPaddingTall} px-3 sm:px-6 ${sectionTextAlignClass}`}>
+                    <motion.div {...fadeUpConfig} className={`${innerWidthDefault6xl} space-y-8 sm:space-y-12`}>
                         <motion.div 
                             initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: false }}
-                            className="flex items-center justify-center gap-3 sm:gap-4 w-full mb-8 sm:mb-12"
+                            className={`flex items-center ${headingRowAlignClass} gap-3 sm:gap-4 w-full mb-8 sm:mb-12`}
                         >
-                            <span className={`h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block`}></span>
-                            <h2 className={`text-2xl sm:text-3xl md:text-4xl uppercase font-display font-black tracking-widest text-center ${textPrimary}`}>
+                            {!isLeftAlign && <span className="h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block"></span>}
+                            <h2 className={`text-2xl sm:text-3xl md:text-4xl uppercase font-display ${headingWeightOverride} tracking-widest ${headingTextAlignClass} ${textPrimary}`}>
                                 <TextElement 
                                     value={data.title || "Services & Offerings"}
                                     placeholder="Services & Offerings"
@@ -1544,7 +1565,7 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                             </h2>
                             <span className={`h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block`}></span>
                         </motion.div>
-                        <motion.div variants={staggerContainer} initial="hidden" whileInView="show" viewport={{ once: false, amount: 0.1 }} className={`grid ${buildGridColumnsClass(editorMeta.layout?.columns, editorMeta.responsive?.mobileColumns, "grid-cols-1 md:grid-cols-2 lg:grid-cols-3")} gap-4 sm:gap-6`}>
+                        <motion.div variants={staggerContainer} initial="hidden" whileInView="show" viewport={{ once: false, amount: 0.1 }} data-mobile-cols={editorMeta.responsive?.mobileColumns || "1"} className={`grid ${buildGridColumnsClass(editorMeta.layout?.columns, editorMeta.responsive?.mobileColumns, "grid-cols-1 md:grid-cols-2 lg:grid-cols-3")} gap-4 sm:gap-6`}>
                             {(data.items || []).length === 0 && isPreview && (
                                 <div className={`col-span-full p-8 sm:p-12 flex flex-col items-center justify-center text-center rounded-2xl sm:rounded-3xl border ${borderClass} ${cardBg} w-full shadow-sm`}>
                                     <div className="w-14 h-14 sm:w-16 sm:h-16 mb-4 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-500/50">
@@ -1594,14 +1615,14 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
 
             {/* 8. TESTIMONIALS SECTION */}
             {currentType === 'testimonials' && (
-                <div className="py-8 sm:py-16 md:py-24 px-3 sm:px-6">
-                    <motion.div {...fadeUpConfig} className="max-w-6xl mx-auto space-y-8 sm:space-y-12">
+                <div className={`${sectionPaddingTall} px-3 sm:px-6 ${sectionTextAlignClass}`}>
+                    <motion.div {...fadeUpConfig} className={`${innerWidthDefault6xl} space-y-8 sm:space-y-12`}>
                         <motion.div 
                             initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: false }}
-                            className="flex items-center justify-center gap-3 sm:gap-4 w-full mb-8 sm:mb-12"
+                            className={`flex items-center ${headingRowAlignClass} gap-3 sm:gap-4 w-full mb-8 sm:mb-12`}
                         >
-                            <span className={`h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block`}></span>
-                            <h2 className={`text-2xl sm:text-3xl md:text-4xl uppercase font-display font-black tracking-widest text-center ${textPrimary}`}>
+                            {!isLeftAlign && <span className="h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block"></span>}
+                            <h2 className={`text-2xl sm:text-3xl md:text-4xl uppercase font-display ${headingWeightOverride} tracking-widest ${headingTextAlignClass} ${textPrimary}`}>
                                 <TextElement 
                                     value={data.title || "Client Testimonials"}
                                     placeholder="Client Testimonials"
@@ -1610,7 +1631,7 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                             </h2>
                             <span className={`h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block`}></span>
                         </motion.div>
-                        <motion.div variants={staggerContainer} initial="hidden" whileInView="show" viewport={{ once: false, amount: 0.1 }} className={`grid ${buildGridColumnsClass(editorMeta.layout?.columns, editorMeta.responsive?.mobileColumns, "grid-cols-1 md:grid-cols-2")} gap-4 sm:gap-8`}>
+                        <motion.div variants={staggerContainer} initial="hidden" whileInView="show" viewport={{ once: false, amount: 0.1 }} data-mobile-cols={editorMeta.responsive?.mobileColumns || "1"} className={`grid ${buildGridColumnsClass(editorMeta.layout?.columns, editorMeta.responsive?.mobileColumns, "grid-cols-1 md:grid-cols-2")} gap-4 sm:gap-8`}>
                             {(data.items || []).length === 0 && isPreview && (
                                 <div className={`col-span-full p-8 sm:p-12 flex flex-col items-center justify-center text-center rounded-2xl sm:rounded-3xl border ${borderClass} ${cardBg} w-full shadow-sm`}>
                                     <div className="w-14 h-14 sm:w-16 sm:h-16 mb-4 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-500/50">
@@ -1670,14 +1691,14 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
 
             {/* 9. CERTIFICATIONS & ACHIEVEMENTS SECTION */}
             {(currentType === 'certifications' || currentType === 'achievements') && (
-                <div className="py-8 sm:py-16 md:py-24 px-3 sm:px-6">
-                    <motion.div {...fadeUpConfig} className="max-w-4xl mx-auto space-y-8 sm:space-y-12">
+                <div className={`${sectionPaddingTall} px-3 sm:px-6 ${sectionTextAlignClass}`}>
+                    <motion.div {...fadeUpConfig} className={`${innerWidthDefault4xl} space-y-8 sm:space-y-12`}>
                         <motion.div 
                             initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: false }}
-                            className="flex items-center justify-center gap-3 sm:gap-4 w-full mb-8 sm:mb-12"
+                            className={`flex items-center ${headingRowAlignClass} gap-3 sm:gap-4 w-full mb-8 sm:mb-12`}
                         >
-                            <span className={`h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block`}></span>
-                            <h2 className={`text-2xl sm:text-3xl md:text-4xl uppercase font-display font-black tracking-widest text-center ${textPrimary}`}>
+                            {!isLeftAlign && <span className="h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block"></span>}
+                            <h2 className={`text-2xl sm:text-3xl md:text-4xl uppercase font-display ${headingWeightOverride} tracking-widest ${headingTextAlignClass} ${textPrimary}`}>
                                 <TextElement 
                                     value={data.title || (currentType === 'achievements' ? "Achievements & Honors" : "Certifications & Awards")}
                                     placeholder={currentType === 'achievements' ? "Achievements & Honors" : "Certifications & Awards"}
@@ -1753,14 +1774,14 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
 
             {/* 10. STATS SECTION */}
             {currentType === 'stats' && (
-                <div className="py-8 sm:py-16 md:py-20 px-3 sm:px-6">
-                    <motion.div {...fadeUpConfig} className="max-w-6xl mx-auto space-y-8 sm:space-y-12">
+                <div className={`${sectionPaddingStd} px-3 sm:px-6 ${sectionTextAlignClass}`}>
+                    <motion.div {...fadeUpConfig} className={`${innerWidthDefault6xl} space-y-8 sm:space-y-12`}>
                         <motion.div 
                             initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: false }}
-                            className="flex items-center justify-center gap-3 sm:gap-4 w-full mb-8 sm:mb-12"
+                            className={`flex items-center ${headingRowAlignClass} gap-3 sm:gap-4 w-full mb-8 sm:mb-12`}
                         >
-                            <span className={`h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block`}></span>
-                            <h2 className={`text-2xl sm:text-3xl md:text-4xl uppercase font-display font-black tracking-widest text-center ${textPrimary}`}>
+                            {!isLeftAlign && <span className="h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block"></span>}
+                            <h2 className={`text-2xl sm:text-3xl md:text-4xl uppercase font-display ${headingWeightOverride} tracking-widest ${headingTextAlignClass} ${textPrimary}`}>
                                 <TextElement 
                                     value={data.title || "By the Numbers"}
                                     placeholder="By the Numbers"
@@ -1769,7 +1790,7 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                             </h2>
                             <span className={`h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block`}></span>
                         </motion.div>
-                        <motion.div variants={staggerContainer} initial="hidden" whileInView="show" viewport={{ once: false, amount: 0.1 }} className={`grid ${buildGridColumnsClass(editorMeta.layout?.columns === 3 ? 3 : 2, editorMeta.responsive?.mobileColumns, "grid-cols-2 md:grid-cols-4")} gap-3 sm:gap-6`}>
+                        <motion.div data-mobile-cols={editorMeta.responsive?.mobileColumns || "1"} variants={staggerContainer} initial="hidden" whileInView="show" viewport={{ once: false, amount: 0.1 }} className={`grid ${buildGridColumnsClass(editorMeta.layout?.columns, editorMeta.responsive?.mobileColumns, "grid-cols-2 md:grid-cols-4")} gap-3 sm:gap-6`}>
                             {(data.items || []).length === 0 && isPreview && (
                                 <div className={`col-span-full p-8 sm:p-12 flex flex-col items-center justify-center text-center rounded-2xl sm:rounded-3xl border ${borderClass} ${cardBg} w-full shadow-sm`}>
                                     <div className="w-14 h-14 sm:w-16 sm:h-16 mb-4 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-500/50">
@@ -1780,7 +1801,7 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                                 </div>
                             )}
                             {(data.items || []).map((item, idx) => (
-                                <motion.div key={idx} variants={staggerItem} className={"relative group text-center p-4 sm:p-8 rounded-2xl sm:rounded-3xl border " + cardBg + " " + borderClass}>
+                                <motion.div key={idx} variants={staggerItem} className={`relative group ${isLeftAlign ? 'text-left' : 'text-center'} p-4 sm:p-8 rounded-2xl sm:rounded-3xl border ${cardBg} ${borderClass}`}>
                                     {!isPreview && (
                                         <button 
                                             onClick={(e) => { e.stopPropagation(); removeArrayItem('items', idx); }}
@@ -1816,14 +1837,14 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
 
             {/* 11. BLOG / ARTICLES SECTION */}
             {(currentType === 'blog' || currentType === 'articles') && (
-                <div className="py-8 sm:py-16 md:py-24 px-3 sm:px-6">
-                    <motion.div {...fadeUpConfig} className="max-w-6xl mx-auto space-y-8 sm:space-y-12">
+                <div className={`${sectionPaddingTall} px-3 sm:px-6 ${sectionTextAlignClass}`}>
+                    <motion.div {...fadeUpConfig} className={`${innerWidthDefault6xl} space-y-8 sm:space-y-12`}>
                         <motion.div 
                             initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: false }}
-                            className="flex items-center justify-center gap-3 sm:gap-4 w-full mb-8 sm:mb-12"
+                            className={`flex items-center ${headingRowAlignClass} gap-3 sm:gap-4 w-full mb-8 sm:mb-12`}
                         >
-                            <span className={`h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block`}></span>
-                            <h2 className={`text-2xl sm:text-3xl md:text-4xl uppercase font-display font-black tracking-widest text-center ${textPrimary}`}>
+                            {!isLeftAlign && <span className="h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block"></span>}
+                            <h2 className={`text-2xl sm:text-3xl md:text-4xl uppercase font-display ${headingWeightOverride} tracking-widest ${headingTextAlignClass} ${textPrimary}`}>
                                 <TextElement 
                                     value={data.title || "Publications & Articles"}
                                     placeholder="Publications & Articles"
@@ -1832,7 +1853,7 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
                             </h2>
                             <span className={`h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block`}></span>
                         </motion.div>
-                        <motion.div variants={staggerContainer} initial="hidden" whileInView="show" viewport={{ once: false, amount: 0.1 }} className={`grid ${buildGridColumnsClass(editorMeta.layout?.columns, editorMeta.responsive?.mobileColumns, "grid-cols-1 md:grid-cols-2 lg:grid-cols-3")} gap-4 sm:gap-6`}>
+                        <motion.div variants={staggerContainer} initial="hidden" whileInView="show" viewport={{ once: false, amount: 0.1 }} data-mobile-cols={editorMeta.responsive?.mobileColumns || "1"} className={`grid ${buildGridColumnsClass(editorMeta.layout?.columns, editorMeta.responsive?.mobileColumns, "grid-cols-1 md:grid-cols-2 lg:grid-cols-3")} gap-4 sm:gap-6`}>
                             {(data.articles || []).length === 0 && isPreview && (
                                 <div className={`col-span-full p-8 sm:p-12 flex flex-col items-center justify-center text-center rounded-2xl sm:rounded-3xl border ${borderClass} ${cardBg} w-full shadow-sm`}>
                                     <div className="w-14 h-14 sm:w-16 sm:h-16 mb-4 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-500/50">
@@ -1909,14 +1930,14 @@ export default function RenderPageContent({ section, portfolioTheme, sections, o
 
             {/* GITHUB ACTIVITY STANDALONE BLOCK */}
             {currentType === 'github_activity' && (
-                <div className="py-8 sm:py-16 md:py-20 px-3 sm:px-6">
-                    <motion.div {...fadeUpConfig} className="max-w-5xl mx-auto space-y-8 sm:space-y-12">
+                <div className={`${sectionPaddingStd} px-3 sm:px-6 ${sectionTextAlignClass}`}>
+                    <motion.div {...fadeUpConfig} className={`${innerWidthDefault5xl} space-y-8 sm:space-y-12`}>
                         <motion.div 
                             initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: false }}
-                            className="flex items-center justify-center gap-3 sm:gap-4 w-full mb-8 sm:mb-12"
+                            className={`flex items-center ${headingRowAlignClass} gap-3 sm:gap-4 w-full mb-8 sm:mb-12`}
                         >
-                            <span className={`h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block`}></span>
-                            <h2 className={`text-2xl sm:text-3xl md:text-4xl uppercase font-display font-black tracking-widest text-center ${textPrimary}`}>
+                            {!isLeftAlign && <span className="h-px w-8 sm:w-16 bg-blue-500/50 hidden sm:block"></span>}
+                            <h2 className={`text-2xl sm:text-3xl md:text-4xl uppercase font-display ${headingWeightOverride} tracking-widest ${headingTextAlignClass} ${textPrimary}`}>
                                 <TextElement 
                                     value={data.title || "Open Source Activity"}
                                     placeholder="Open Source Activity"

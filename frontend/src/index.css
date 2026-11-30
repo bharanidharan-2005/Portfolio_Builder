@@ -545,8 +545,12 @@ body {
    SIMULATED DEVICE VIEWPORTS (MOBILE 390px / TABLET 768px)
    Ensures Desktop Tailwind media queries adapt inside narrow canvas frames
    ================================================================== */
-.aurabuild-canvas[data-viewport="mobile"] [class*="grid-cols-"] {
+.aurabuild-canvas[data-viewport="mobile"] [class*="grid-cols-"]:not([data-mobile-cols="2"]) {
   grid-template-columns: minmax(0, 1fr) !important;
+}
+
+.aurabuild-canvas[data-viewport="mobile"] [data-mobile-cols="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
 }
 
 .aurabuild-canvas[data-viewport="mobile"] .lg\:flex-row,
