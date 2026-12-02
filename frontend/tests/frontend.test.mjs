@@ -134,7 +134,9 @@ test("App wires global Toasts listener and removes cross-account cache leakage",
   assert.ok(workspaceSrc.includes("page_id: activePageObj.id"), "Section creation must send page_id");
 
   const appCtxSrc = fs.readFileSync(path.join(FRONTEND_ROOT, "src/context/AppContext.jsx"), "utf8");
-  assert.ok(appCtxSrc.includes("aurabuild_cached_"), "logout must clear scoped workspace caches");
+  const cacheUtilSrc = fs.readFileSync(path.join(FRONTEND_ROOT, "src/utils/workspaceCache.js"), "utf8");
+  assert.ok(appCtxSrc.includes("clearAllWorkspaceCaches"), "logout must invoke clearAllWorkspaceCaches");
+  assert.ok(cacheUtilSrc.includes("aurabuild_cached_"), "clearAllWorkspaceCaches must clear legacy and scoped workspace caches");
 });
 
 test("AI Copilot errors do not fabricate synced success and ResumePDF supports experience/certifications", () => {
@@ -270,6 +272,168 @@ test("Visual Studio editor upgrades preserve single renderer, Escape cancel, und
 
   const adminSrc = fs.readFileSync(path.join(FRONTEND_ROOT, "src/components/admin/AdminDashboardPage.jsx"), "utf8");
   assert.ok(adminSrc.includes("estimated_cost_usd"), "AdminDashboardPage must render backend estimated AI cost");
+});
+
+test("Capacitor dependencies align across root, frontend, and Android native config", () => {
+  const rootPkg = JSON.parse(fs.readFileSync(path.join(FRONTEND_ROOT, "..", "package.json"), "utf8"));
+  const fePkg = JSON.parse(fs.readFileSync(path.join(FRONTEND_ROOT, "package.json"), "utf8"));
+  const gradleVars = fs.readFileSync(path.join(FRONTEND_ROOT, "..", "android/variables.gradle"), "utf8");
+
+  assert.equal(rootPkg.dependencies["@capacitor/core"], fePkg.dependencies["@capacitor/core"]);
+  assert.equal(rootPkg.dependencies["@capacitor/android"], fePkg.dependencies["@capacitor/android"]);
+  assert.equal(rootPkg.dependencies["@capacitor/cli"], fePkg.devDependencies["@capacitor/cli"]);
+  assert.ok(rootPkg.dependencies["@capacitor/core"].startsWith("^8."), "Root @capacitor/core must match Capacitor 8");
+  assert.ok(gradleVars.includes("compileSdkVersion = 36"), "Android compileSdkVersion must align with Capacitor 8");
+});
+
+test("Workspace cache is isolated per authenticated user and portfolio with no public leakage", async () => {
+  const {
+    buildWorkspaceCacheScope,
+    readScopedWorkspaceCache,
+    writeScopedWorkspaceCache,
+    purgeOtherAccountWorkspaceCaches,
+    clearAllWorkspaceCaches,
+  } = await import("../src/utils/workspaceCache.js");
+
+  const mem = new Map();
+  const mockStorage = {
+    get length() { return mem.size; },
+    key(i) { return Array.from(mem.keys())[i] ?? null; },
+    getItem(k) { return mem.has(k) ? mem.get(k) : null; },
+    setItem(k, v) { mem.set(k, String(v)); },
+    removeItem(k) { mem.delete(k); },
+  };
+
+  // Unauthenticated or public preview never resolves a private cache scope
+  assert.equal(buildWorkspaceCacheScope({ userId: 101, portfolioId: 5, isPublicPreview: true }), null);
+  assert.equal(buildWorkspaceCacheScope({ userId: null, email: "", portfolioId: 5, isPublicPreview: false }), null);
+
+  const scopeUserA_p1 = buildWorkspaceCacheScope({ userId: 101, email: "a@example.com", portfolioId: 1 });
+  const scopeUserA_p2 = buildWorkspaceCacheScope({ userId: 101, email: "a@example.com", portfolioId: 2 });
+  const scopeUserB_p1 = buildWorkspaceCacheScope({ userId: 202, email: "b@example.com", portfolioId: 1 });
+
+  assert.notEqual(scopeUserA_p1, scopeUserA_p2);
+  assert.notEqual(scopeUserA_p1, scopeUserB_p1);
+
+  writeScopedWorkspaceCache(scopeUserA_p1, "sections", [{ id: 1, section_type: "hero" }], { stringifyJson: true, storage: mockStorage });
+  writeScopedWorkspaceCache(scopeUserA_p2, "sections", [{ id: 2, section_type: "about" }], { stringifyJson: true, storage: mockStorage });
+
+  assert.equal(readScopedWorkspaceCache(scopeUserB_p1, "sections", { parseJson: true, storage: mockStorage }), null);
+  assert.equal(readScopedWorkspaceCache(null, "sections", { parseJson: true, storage: mockStorage }), null);
+  assert.equal(readScopedWorkspaceCache(scopeUserA_p2, "sections", { parseJson: true, storage: mockStorage })[0].id, 2);
+
+  // Switching to User B removes User A caches and legacy shared keys
+  mockStorage.setItem("aurabuild_frontpage_default", "template9");
+  purgeOtherAccountWorkspaceCaches({ userId: 202, email: "b@example.com", storage: mockStorage });
+  assert.equal(readScopedWorkspaceCache(scopeUserA_p1, "sections", { parseJson: true, storage: mockStorage }), null);
+  assert.equal(mockStorage.getItem("aurabuild_frontpage_default"), null);
+
+  clearAllWorkspaceCaches(mockStorage);
+  assert.equal(mem.size, 0);
+
+  const frontpageSrc = fs.readFileSync(path.join(FRONTEND_ROOT, "src/components/portfolio/PortfolioFrontpage.jsx"), "utf8");
+  const exportHtmlSrc = fs.readFileSync(path.join(FRONTEND_ROOT, "src/utils/exportWebsiteHtml.js"), "utf8");
+  const workspaceSrc = fs.readFileSync(path.join(FRONTEND_ROOT, "src/context/WorkspaceContext.jsx"), "utf8");
+  assert.ok(!frontpageSrc.includes("aurabuild_frontpage_default"), "Public frontpage must not read shared default template cache");
+  assert.ok(!exportHtmlSrc.includes("aurabuild_frontpage_default"), "Export HTML must not read shared default template cache");
+  assert.ok(!workspaceSrc.includes("aurabuild_frontpage_default"), "WorkspaceContext must not write shared default template cache");
+  assert.ok(!workspaceSrc.includes("return DEFAULT_SHOWCASE_SECTIONS"), "Missing cache must not fabricate showcase sections");
+});
+
+test("Safe section classification preserves work experience records and allows explicit manual migration", async () => {
+  const {
+    sanitizeAndSortSections,
+    isAmbiguousExperienceItem,
+    convertExperienceItemToProject,
+  } = await import("../src/utils/sectionSanitizer.js");
+
+  const input = [
+    {
+      id: 2,
+      section_type: "projects_grid",
+      order: 60,
+      content_data: {
+        projects: [
+          { title: "OSS CLI", projectUrl: "https://github.com/org/repo", customNote: "kept" },
+        ],
+      },
+    },
+    {
+      id: 1,
+      section_type: "experience",
+      order: 30,
+      content_data: {
+        items: [
+          { title: "Platform Engineer", company: "Infosys", dates: "2023-2025", description: "Built internal system dashboard" },
+          { title: "Developer Tools Engineer", company: "Flipkart", dates: "2022-2023", description: "Release app automation" },
+          { title: "Campus Mentor App", company: "", dates: "2021", description: "Ambiguous historical record", customField: "preserve-me" },
+        ],
+      },
+    },
+  ];
+
+  const sorted = sanitizeAndSortSections(input);
+  assert.equal(sorted[0].section_type, "experience");
+  const expItems = sorted[0].content_data.items;
+  assert.equal(expItems.length, 3, "sanitizeAndSortSections must never delete or move experience entries");
+  assert.equal(expItems[0].title, "Platform Engineer");
+  assert.equal(expItems[1].title, "Developer Tools Engineer");
+  assert.equal(expItems[2].customField, "preserve-me");
+
+  assert.equal(isAmbiguousExperienceItem(expItems[0]), false);
+  assert.equal(isAmbiguousExperienceItem(expItems[2]), true);
+  assert.equal(isAmbiguousExperienceItem({ ...expItems[2], verifiedType: "experience" }), false);
+
+  const converted = convertExperienceItemToProject(expItems[2]);
+  assert.equal(converted.entryType, "project");
+  assert.equal(converted.desc, "Ambiguous historical record");
+
+  // Projects GitHub URL normalization preserves custom fields
+  const normalizedProj = sorted[1].content_data.projects[0];
+  assert.equal(normalizedProj.githubUrl, "https://github.com/org/repo");
+  assert.equal(normalizedProj.projectUrl, "");
+  assert.equal(normalizedProj.customNote, "kept");
+});
+
+test("Auth state machine requires backend confirmation and handles outages safely", async () => {
+  const { AUTH_STATES, deriveAuthStateFromMeResult } = await import("../src/utils/authSession.js");
+
+  assert.equal(
+    deriveAuthStateFromMeResult({ hasSessionHint: true, responseData: { id: 7, email: "u@example.com" } }),
+    AUTH_STATES.AUTHENTICATED
+  );
+  assert.equal(
+    deriveAuthStateFromMeResult({ hasSessionHint: true, error: { response: { status: 401 } } }),
+    AUTH_STATES.UNAUTHENTICATED
+  );
+  assert.equal(
+    deriveAuthStateFromMeResult({ hasSessionHint: true, error: { response: { status: 403 } } }),
+    AUTH_STATES.UNAUTHENTICATED
+  );
+  assert.equal(
+    deriveAuthStateFromMeResult({ hasSessionHint: true, error: { code: "ERR_NETWORK" } }),
+    AUTH_STATES.TEMPORARILY_UNAVAILABLE
+  );
+  assert.equal(
+    deriveAuthStateFromMeResult({ hasSessionHint: true, error: { response: { status: 503 } } }),
+    AUTH_STATES.TEMPORARILY_UNAVAILABLE
+  );
+  assert.equal(
+    deriveAuthStateFromMeResult({ hasSessionHint: false, error: { code: "ERR_NETWORK" } }),
+    AUTH_STATES.UNAUTHENTICATED
+  );
+
+  const appCtxSrc = fs.readFileSync(path.join(FRONTEND_ROOT, "src/context/AppContext.jsx"), "utf8");
+  const appSrc = fs.readFileSync(path.join(FRONTEND_ROOT, "src/App.jsx"), "utf8");
+  const apiSrc = fs.readFileSync(path.join(FRONTEND_ROOT, "src/api.js"), "utf8");
+  assert.ok(appCtxSrc.includes("AUTH_STATES.TEMPORARILY_UNAVAILABLE"), "AppContext must handle offline/unavailable verification distinctly");
+  assert.ok(appCtxSrc.includes("aurabuild-auth-expired"), "AppContext must react to token refresh expiration");
+  assert.ok(appSrc.includes("SessionUnavailableView"), "Protected routes must render recovery UI when backend auth is unreachable");
+  assert.ok(apiSrc.includes("xsrfHeaderName"), "API client must send CSRF header for cookie-backed mutations");
+
+  const workspaceSrc = fs.readFileSync(path.join(FRONTEND_ROOT, "src/context/WorkspaceContext.jsx"), "utf8");
+  assert.ok(workspaceSrc.includes("hasConcurrentEdit"), "WorkspaceContext must preserve concurrent edits on newly added sections");
+  assert.ok(workspaceSrc.includes("addEventListener('online'"), "WorkspaceContext must recover pending saves when network returns");
 });
 
 

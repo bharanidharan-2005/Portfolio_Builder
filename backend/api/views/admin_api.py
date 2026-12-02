@@ -892,7 +892,9 @@ class AdminSystemHealthAPIView(APIView):
         email_configured = is_real_secret(os.getenv('RESEND_API_KEY', '')) or bool(
             os.getenv('EMAIL_HOST_USER') and is_real_secret(os.getenv('EMAIL_HOST_PASSWORD', ''))
         )
-        redis_configured = bool(os.getenv('REDIS_URL', '').strip())
+        from api.tasks import get_celery_health_status
+
+        queue_health = get_celery_health_status(inspect_timeout=0.5)
 
         since_24h = timezone.now() - timedelta(hours=24)
         recent_failures = list(
@@ -909,7 +911,7 @@ class AdminSystemHealthAPIView(APIView):
             'backend_api': {'status': 'healthy'},
             'database': {'status': 'healthy' if db_ok else 'error', 'latency_ms': db_latency_ms},
             'cache': {'status': 'healthy' if cache_ok else 'degraded'},
-            'background_queue': {'configured': redis_configured, 'mode': 'redis' if redis_configured else 'synchronous_fallback'},
+            'background_queue': queue_health,
             'providers': {
                 'gemini_configured': gemini_configured,
                 'groq_configured': groq_configured,

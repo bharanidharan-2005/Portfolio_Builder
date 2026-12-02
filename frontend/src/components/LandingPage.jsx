@@ -258,6 +258,7 @@ export default function LandingPage() {
             if (data.access) {
                 setAuthTokens(data.access, data.refresh);
                 login({
+                    id: data.user?.id ?? null,
                     name: data.user?.name || "Developer",
                     email: data.user?.email || email,
                     avatar: data.user?.avatar || "👨‍💻",
@@ -315,6 +316,7 @@ export default function LandingPage() {
             if (data.access) {
                 setAuthTokens(data.access, data.refresh);
                 login({
+                    id: data.user?.id ?? null,
                     name: data.user?.name || "Developer",
                     email: data.user?.email || email,
                     avatar: data.user?.avatar || "👨‍💻",
@@ -397,6 +399,7 @@ export default function LandingPage() {
                 setAuthTokens(data.access, data.refresh);
                 setFormData(prev => ({
                     ...prev,
+                    userId: data.user?.id ?? null,
                     code: data.workspace_code || prev.code
                 }));
                 setStepState("avatar");
@@ -427,6 +430,7 @@ export default function LandingPage() {
             // Non-blocking fallback
         }
         login({
+            id: formData.userId ?? null,
             name: formData.name || "Developer",
             email: formData.email,
             code: formData.code,
@@ -449,6 +453,7 @@ export default function LandingPage() {
             if (data?.success) {
                 socialLogin(
                     {
+                        id: data.user?.id ?? null,
                         name: data.user?.name || data.user?.username || data.user?.email,
                         email: data.user?.email || "",
                         avatar: data.user?.avatar || "👨‍💻",

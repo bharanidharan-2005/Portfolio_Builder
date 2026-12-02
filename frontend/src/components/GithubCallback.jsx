@@ -58,6 +58,7 @@ export default function GithubCallback() {
                 if (data?.success) {
                     socialLogin(
                         {
+                            id: data.user?.id ?? null,
                             name: data.user?.name || data.user?.username || "Developer",
                             email: data.user?.email || "",
                             avatar: data.user?.avatar || "👨‍💻",

@@ -7,6 +7,7 @@ from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.hashers import check_password, make_password
 from django.core.mail import send_mail
+from django.middleware.csrf import get_token
 from django.utils import timezone
 from rest_framework import permissions, status
 from rest_framework.response import Response
@@ -284,6 +285,7 @@ class RegisterView(APIView):
         user_payload = serialize_user_payload(user)
         response = Response({
             'success': True,
+            'csrf_token': get_token(request),
             'access': tokens['access'],
             'refresh': tokens['refresh'],
             'workspace_code': profile.workspace_code,
@@ -395,6 +397,7 @@ class LoginView(APIView):
 
         response = Response({
             'success': True,
+            'csrf_token': get_token(request),
             'access': tokens['access'],
             'refresh': tokens['refresh'],
             'workspace_code': user_payload['workspace_code'],
@@ -544,6 +547,7 @@ class ResetPasswordView(APIView):
         tokens = get_tokens_for_user(user)
         response = Response({
             'success': True,
+            'csrf_token': get_token(request),
             'message': 'Password updated successfully! Signing you in...',
             'access': tokens['access'],
             'refresh': tokens['refresh'],
@@ -567,10 +571,23 @@ class MeView(APIView):
 
     def get(self, request):
         payload = serialize_user_payload(request.user)
+        csrf_token = get_token(request)
         return Response({
             'success': True,
+            'csrf_token': csrf_token,
             **payload,
         })
+
+
+class CsrfTokenView(APIView):
+    """Issue/refresh a CSRF token for browser cookie-authenticated requests."""
+
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        token = get_token(request)
+        return Response({'csrfToken': token})
 
 
 class ProfileView(APIView):
@@ -649,6 +666,7 @@ class CookieTokenRefreshView(APIView):
         rotated_refresh = serializer.validated_data.get('refresh') or refresh_token
         response = Response({
             'success': True,
+            'csrf_token': get_token(request),
             'access': access,
             'refresh': rotated_refresh,
         }, status=status.HTTP_200_OK)

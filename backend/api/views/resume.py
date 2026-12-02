@@ -135,63 +135,29 @@ class ResumeUploadAPIView(APIView):
             extracted_projects = parsed.get('projects') or []
             extracted_experience = parsed.get('experience') or []
 
-            PROJECT_INDICATORS = [
-                'assistant', 'builder', 'portal', 'shortlister', 'app', 'application', 'system',
-                'platform', 'rag', 'intelligence', 'analyzer', 'dashboard', 'tool', 'bot', 'website',
-                'clone', 'tracker', 'detector', 'generator', 'engine', 'classifier', 'etl', 'shortlist',
-                'portfolio'
-            ]
-
             cleaned_experience = []
-            migrated_projects = []
-
             for exp in extracted_experience:
                 if not isinstance(exp, dict):
                     continue
-                title = str(exp.get('title', '')).strip()
-                company = str(exp.get('company', '')).strip()
+                item = dict(exp)
+                title = str(item.get('title', '')).strip()
+                company = str(item.get('company', '')).strip()
                 company_lower = company.lower()
-                desc = str(exp.get('description', '') or exp.get('desc', '')).strip()
-                title_lower = title.lower()
 
-                is_project = False
-                if not company or company_lower in ['', 'company', 'n/a', 'none', 'self', 'personal', 'academic', 'project', 'freelance']:
-                    is_project = True
-                elif any(ind in title_lower for ind in PROJECT_INDICATORS):
-                    is_project = True
-
-                if is_project:
-                    tags = exp.get('tags') or []
-                    if not tags:
-                        common_tech = [
-                            'Python', 'React', 'React.js', 'Node.js', 'Django', 'Flask', 'SQL',
-                            'PostgreSQL', 'SQLite', 'Docker', 'Vercel', 'Render', 'Pandas', 'FAISS',
-                            'LLM', 'AI', 'JavaScript', 'HTML5', 'CSS3', 'REST API', 'ETL', 'RAG',
-                        ]
-                        tags = [tech for tech in common_tech if tech.lower() in (desc.lower() + " " + title_lower)]
-
-                    cand_url = exp.get('projectUrl') or exp.get('url') or ''
-                    gh_url = exp.get('githubUrl') or ''
-                    if ('github.com' in cand_url.lower() or 'gitlab.com' in cand_url.lower() or cand_url.lower().endswith('.git')) and not gh_url:
-                        gh_url = cand_url
-                        cand_url = ''
-
-                    migrated_projects.append({
-                        'title': title,
-                        'desc': desc or title,
-                        'tags': tags,
-                        'projectUrl': cand_url,
-                        'githubUrl': gh_url
-                    })
+                item['title'] = title
+                item['company'] = company
+                # Preserve all extracted experience entries safely without keyword-based auto-removal;
+                # flag entries without an explicit employer so the user can verify or move manually.
+                if item.get('entryType') in ('experience', 'project'):
+                    cleaned_experience.append(item)
+                elif company_lower in ('', 'company', 'n/a', 'na', 'none', '-'):
+                    item['needs_review'] = True
+                    cleaned_experience.append(item)
                 else:
-                    cleaned_experience.append(exp)
+                    item['entryType'] = 'experience'
+                    cleaned_experience.append(item)
 
-            combined_projects = [p for p in extracted_projects if isinstance(p, dict)]
-            existing_titles = {str(p.get('title', '')).lower() for p in combined_projects}
-            for mp in migrated_projects:
-                if mp['title'].lower() not in existing_titles:
-                    combined_projects.append(mp)
-                    existing_titles.add(mp['title'].lower())
+            combined_projects = [dict(p) for p in extracted_projects if isinstance(p, dict)]
 
             for p in combined_projects:
                 p_url = p.get('projectUrl') or p.get('url') or p.get('demo_link') or ''
@@ -201,6 +167,7 @@ class ResumeUploadAPIView(APIView):
                     p_url = ''
                 p['projectUrl'] = p_url
                 p['githubUrl'] = gh_url
+                p['entryType'] = 'project'
 
             parsed['projects'] = combined_projects
             parsed['experience'] = cleaned_experience

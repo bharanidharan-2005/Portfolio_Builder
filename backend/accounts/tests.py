@@ -187,3 +187,78 @@ class AuthFlowTests(TestCase):
             content_type='application/json',
         )
         self.assertEqual(replay_res.status_code, 401)
+
+    def test_cookie_authenticated_mutation_requires_csrf_while_bearer_is_exempt(self):
+        from rest_framework.test import APIClient
+
+        code = self._initialize().json()['workspace_code']
+        login_res = self._login(code)
+        access_token = login_res.json()['access']
+
+        # Cookie-only client with strict CSRF enforcement
+        csrf_client = APIClient(enforce_csrf_checks=True)
+        csrf_client.cookies['aurabuild_access'] = access_token
+
+        # Safe GET works via cookie auth
+        me_res = csrf_client.get(reverse('auth-me'))
+        self.assertEqual(me_res.status_code, 200)
+
+        # Unsafe PATCH with only cookie and NO CSRF token must fail with 403
+        blocked = csrf_client.patch(
+            reverse('auth-profile'),
+            data={'name': 'CSRF Should Block'},
+            format='json',
+        )
+        self.assertEqual(blocked.status_code, 403)
+
+        # Fetch CSRF token via /api/auth/csrf/ and supply X-CSRFToken header -> succeeds
+        csrf_res = csrf_client.get(reverse('auth-csrf'))
+        self.assertEqual(csrf_res.status_code, 200)
+        csrf_token = csrf_res.json()['csrfToken']
+        allowed = csrf_client.patch(
+            reverse('auth-profile'),
+            data={'name': 'CSRF Allowed'},
+            format='json',
+            HTTP_X_CSRFTOKEN=csrf_token,
+        )
+        self.assertEqual(allowed.status_code, 200)
+        self.assertEqual(allowed.json()['name'], 'CSRF Allowed')
+
+        # Authorization Bearer requests remain CSRF-exempt for mobile/API clients
+        bearer_client = APIClient(enforce_csrf_checks=True)
+        bearer_ok = bearer_client.patch(
+            reverse('auth-profile'),
+            data={'name': 'Bearer Allowed'},
+            format='json',
+            HTTP_AUTHORIZATION=f'Bearer {access_token}',
+        )
+        self.assertEqual(bearer_ok.status_code, 200)
+
+    def test_invalid_token_unauthorized_and_secure_cookie_flags(self):
+        # Tampered/expired token rejects protected endpoints cleanly with 401
+        self.assertEqual(
+            self.client.get(reverse('auth-me'), HTTP_AUTHORIZATION='Bearer invalid.jwt.token').status_code,
+            401,
+        )
+        self.assertEqual(
+            self.client.get(reverse('page-list'), HTTP_AUTHORIZATION='Bearer invalid.jwt.token').status_code,
+            401,
+        )
+
+        # Production cookie flags ensure HttpOnly, Secure, SameSite=None
+        from django.http import JsonResponse
+        from accounts.views import set_auth_cookies
+
+        with override_settings(
+            SIMPLE_JWT={
+                'AUTH_COOKIE': 'aurabuild_access',
+                'AUTH_COOKIE_REFRESH': 'aurabuild_refresh',
+                'AUTH_COOKIE_SECURE': True,
+                'AUTH_COOKIE_SAMESITE': 'None',
+                'AUTH_COOKIE_PATH': '/',
+            }
+        ):
+            resp = set_auth_cookies(JsonResponse({'ok': True}), 'acc-tok', 'ref-tok')
+            self.assertTrue(resp.cookies['aurabuild_access']['httponly'])
+            self.assertTrue(resp.cookies['aurabuild_access']['secure'])
+            self.assertEqual(resp.cookies['aurabuild_access']['samesite'], 'None')

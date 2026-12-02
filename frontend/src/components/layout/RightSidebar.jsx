@@ -182,6 +182,8 @@ function RightSidebar({
         handleToggleSectionHidden,
         handleToggleSectionLocked,
         handleRenameSection,
+        markExperienceItemVerified,
+        moveExperienceItemToProjects,
     } = useWorkspace();
     const isLight = themeMode === 'light';
     const isSystem = themeMode === 'system';
@@ -2238,17 +2240,15 @@ function RightSidebar({
     return (
         <div className={`h-full w-full flex flex-col transition-colors duration-500 ${isSystem ? 'bg-[#4d2278]' : (isLight ? 'bg-slate-50/50 backdrop-blur-xl' : 'bg-[#0B0C10]/80 backdrop-blur-2xl')}`}>
             {/* Top Inspector / Studio Header */}
-            <div className={`px-2.5 sm:px-3 py-2 border-b shrink-0 space-y-2 min-w-0 ${
-                isSystem
+            <div className={`px-2.5 sm:px-3 py-2 border-b shrink-0 space-y-2 min-w-0 ${isSystem
                     ? 'border-white/25 bg-[#411a68]'
                     : (isLight ? 'border-slate-200/90 bg-white/90 backdrop-blur-xl' : 'border-white/10 bg-[#0b0f19]/90 backdrop-blur-xl')
-            }`}>
+                }`}>
                 <div className="flex items-center justify-between gap-1.5 min-w-0">
-                    <div className={`flex items-center p-0.5 rounded-xl border text-xs font-semibold min-w-0 flex-1 ${
-                        isSystem
+                    <div className={`flex items-center p-0.5 rounded-xl border text-xs font-semibold min-w-0 flex-1 ${isSystem
                             ? 'border-white/25 bg-[#361458]'
                             : (isLight ? 'border-slate-200 bg-slate-100/90' : 'border-slate-800/80 bg-slate-900/80')
-                    }`}>
+                        }`}>
                         <button
                             type="button"
                             onClick={() => {
@@ -2395,6 +2395,8 @@ function RightSidebar({
                                     onUpdateContent={onUpdateSectionContent}
                                     onToggleLocked={handleToggleSectionLocked}
                                     onRenameSection={handleRenameSection}
+                                    onVerifyExperienceItem={markExperienceItemVerified}
+                                    onMoveExperienceItemToProjects={moveExperienceItemToProjects}
                                 />
                             ) : (
                                 renderStructureBuilder()
@@ -2475,22 +2477,20 @@ function RightSidebar({
             </div>
 
             {/* AI Copilot Response Bar (Smooth Sleek Design) */}
-            <div className={`shrink-0 border-t p-2.5 sm:p-3.5 pb-3 sm:pb-3.5 mb-[env(safe-area-inset-bottom,0px)] flex flex-col gap-1.5 sm:gap-2 z-10 transition-colors duration-300 ${
-                isSystem 
-                    ? 'border-white/25 bg-[#411a68]' 
-                    : isLight 
-                        ? 'border-slate-200/80 bg-white/95 backdrop-blur-xl' 
+            <div className={`shrink-0 border-t p-2.5 sm:p-3.5 pb-3 sm:pb-3.5 mb-[env(safe-area-inset-bottom,0px)] flex flex-col gap-1.5 sm:gap-2 z-10 transition-colors duration-300 ${isSystem
+                    ? 'border-white/25 bg-[#411a68]'
+                    : isLight
+                        ? 'border-slate-200/80 bg-white/95 backdrop-blur-xl'
                         : 'border-white/10 bg-[#0b0f19]/95 backdrop-blur-2xl'
-            }`}>
-                <form 
-                    onSubmit={handleSendMessage} 
-                    className={`relative flex items-center w-full rounded-2xl px-2 py-1 sm:py-1.5 transition-all duration-200 border ${
-                        isSystem 
-                            ? 'bg-[#361458] border-white/30 focus-within:border-white/65 shadow-sm' 
-                            : isLight 
-                                ? 'bg-white border-slate-200/90 shadow-sm focus-within:border-blue-400 focus-within:shadow-[0_4px_16px_rgba(37,99,235,0.08)]' 
+                }`}>
+                <form
+                    onSubmit={handleSendMessage}
+                    className={`relative flex items-center w-full rounded-2xl px-2 py-1 sm:py-1.5 transition-all duration-200 border ${isSystem
+                            ? 'bg-[#361458] border-white/30 focus-within:border-white/65 shadow-sm'
+                            : isLight
+                                ? 'bg-white border-slate-200/90 shadow-sm focus-within:border-blue-400 focus-within:shadow-[0_4px_16px_rgba(37,99,235,0.08)]'
                                 : 'bg-[#0f172a] border-slate-800 shadow-sm focus-within:border-blue-500/60 focus-within:shadow-[0_4px_16px_rgba(59,130,246,0.12)]'
-                    }`}
+                        }`}
                 >
                     <input
                         type="file"
@@ -2504,13 +2504,12 @@ function RightSidebar({
                         type="button"
                         onClick={() => chatFileInputRef.current?.click()}
                         title="Attach Document or Image"
-                        className={`p-1.5 sm:p-2 rounded-xl transition-all duration-200 cursor-pointer flex items-center justify-center shrink-0 ${
-                            isSystem 
-                                ? 'text-white hover:bg-white/15' 
-                                : isLight 
-                                    ? 'text-slate-400 hover:text-blue-600 hover:bg-slate-100' 
+                        className={`p-1.5 sm:p-2 rounded-xl transition-all duration-200 cursor-pointer flex items-center justify-center shrink-0 ${isSystem
+                                ? 'text-white hover:bg-white/15'
+                                : isLight
+                                    ? 'text-slate-400 hover:text-blue-600 hover:bg-slate-100'
                                     : 'text-slate-400 hover:text-blue-400 hover:bg-white/5'
-                        }`}
+                            }`}
                     >
                         <Paperclip className="w-4 h-4" />
                     </button>
@@ -2521,30 +2520,28 @@ function RightSidebar({
                         onChange={(e) => setChatInput(e.target.value)}
                         placeholder="Ask AI Studio to edit or restyle..."
                         disabled={isProcessing}
-                        className={`w-full text-xs sm:text-[13px] px-2 py-1 sm:py-1.5 outline-none bg-transparent font-medium border-0 ring-0 focus:ring-0 focus:outline-none transition-colors ${
-                            isSystem 
-                                ? 'text-white placeholder-white/75' 
-                                : isLight 
-                                    ? 'text-slate-800 placeholder-slate-400' 
+                        className={`w-full text-xs sm:text-[13px] px-2 py-1 sm:py-1.5 outline-none bg-transparent font-medium border-0 ring-0 focus:ring-0 focus:outline-none transition-colors ${isSystem
+                                ? 'text-white placeholder-white/75'
+                                : isLight
+                                    ? 'text-slate-800 placeholder-slate-400'
                                     : 'text-slate-200 placeholder-slate-500'
-                        }`}
+                            }`}
                     />
 
                     <button
                         type="submit"
                         disabled={isProcessing || !chatInput.trim()}
                         title="Send to AI Studio"
-                        className={`p-1.5 sm:p-2 rounded-xl transition-all duration-200 cursor-pointer flex items-center justify-center shrink-0 ${
-                            chatInput.trim()
-                                ? (isSystem 
-                                    ? 'bg-[#2c0e4a] border border-white/35 text-white shadow-md hover:scale-105 active:scale-95' 
+                        className={`p-1.5 sm:p-2 rounded-xl transition-all duration-200 cursor-pointer flex items-center justify-center shrink-0 ${chatInput.trim()
+                                ? (isSystem
+                                    ? 'bg-[#2c0e4a] border border-white/35 text-white shadow-md hover:scale-105 active:scale-95'
                                     : 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-900/40 hover:scale-105 active:scale-95')
                                 : (isSystem
                                     ? 'text-white/60 hover:text-white'
-                                    : isLight 
-                                        ? 'text-slate-300 hover:text-slate-400' 
+                                    : isLight
+                                        ? 'text-slate-300 hover:text-slate-400'
                                         : 'text-slate-600 hover:text-slate-400')
-                        } ${isProcessing ? 'opacity-80 cursor-wait' : ''}`}
+                            } ${isProcessing ? 'opacity-80 cursor-wait' : ''}`}
                     >
                         {isProcessing ? (
                             <Loader2 className="w-4 h-4 animate-spin text-white" />

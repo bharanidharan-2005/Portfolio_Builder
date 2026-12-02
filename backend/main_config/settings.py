@@ -178,11 +178,43 @@ else:
 # -----------------------------------------------------------------
 # ⚙️ CELERY (Task Queue)
 # -----------------------------------------------------------------
-# If Redis is missing, we use in-memory broker (only for dev/testing; prod requires real broker)
-CELERY_BROKER_URL = os.getenv("REDIS_URL", "memory://")
-CELERY_RESULT_BACKEND = os.getenv("REDIS_URL", "cache+memory://")
+CELERY_REQUIRED = os.getenv('CELERY_REQUIRED', 'False').lower() in ('1', 'true', 'yes', 'on')
+_raw_celery_broker = (os.getenv('CELERY_BROKER_URL') or os.getenv('REDIS_URL') or '').strip()
+_raw_celery_backend = (os.getenv('CELERY_RESULT_BACKEND') or os.getenv('REDIS_URL') or '').strip()
+
+_is_test_run = 'test' in sys.argv
+_is_in_memory_broker = _raw_celery_broker.lower().startswith(('memory://', 'cache+memory://'))
+
+if not DEBUG and not _is_test_run:
+    if _is_in_memory_broker:
+        raise RuntimeError(
+            "In-memory Celery broker ('memory://') is forbidden in production. "
+            "Configure REDIS_URL or CELERY_BROKER_URL with a durable Redis or AMQP broker."
+        )
+    if CELERY_REQUIRED and not _raw_celery_broker:
+        raise RuntimeError(
+            "CELERY_BROKER_URL or REDIS_URL must be configured when CELERY_REQUIRED is True in production."
+        )
+
+CELERY_DURABLE_BROKER_CONFIGURED = bool(_raw_celery_broker) and not _is_in_memory_broker
+CELERY_BROKER_URL = _raw_celery_broker if CELERY_DURABLE_BROKER_CONFIGURED else None
+CELERY_RESULT_BACKEND = _raw_celery_backend if (CELERY_DURABLE_BROKER_CONFIGURED and _raw_celery_backend) else None
+CELERY_TASK_ALWAYS_EAGER = not CELERY_DURABLE_BROKER_CONFIGURED
+CELERY_TASK_EAGER_PROPAGATES = DEBUG or _is_test_run
 CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
+CELERY_RESULT_SERIALIZER = 'json'
+CELERY_TASK_ACKS_LATE = True
+CELERY_TASK_REJECT_ON_WORKER_LOST = True
+CELERY_TASK_SOFT_TIME_LIMIT = 60
+CELERY_TASK_TIME_LIMIT = 90
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_BROKER_TRANSPORT_OPTIONS = {
+    'visibility_timeout': 3600,
+    'socket_timeout': 5,
+    'socket_connect_timeout': 5,
+}
 
 # -----------------------------------------------------------------
 # 📧 EMAIL CONFIGURATION
@@ -251,7 +283,10 @@ SIMPLE_JWT = {
 
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SECURE = not DEBUG
+SESSION_COOKIE_SAMESITE = 'Lax' if DEBUG else 'None'
+CSRF_COOKIE_HTTPONLY = False
 CSRF_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SAMESITE = 'Lax' if DEBUG else 'None'
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
 if not DEBUG:

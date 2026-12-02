@@ -95,10 +95,8 @@ export function buildPortfolioHtml({ pages, activePage, selectedSection, localCo
     const frontFirstName = escapeHtml(fullName.split(' ')[0]);
     const roleImageUrl = getAbsoluteUrl(getRoleImage(heroData.subheading || ""));
 
-    const templateKey = userData?.frontpageTemplate 
-        || heroData?.frontpageTemplate 
-        || (typeof window !== 'undefined' && localStorage.getItem(`aurabuild_frontpage_${userData?.name || 'default'}`))
-        || (typeof window !== 'undefined' && localStorage.getItem('aurabuild_frontpage_default'))
+    const templateKey = userData?.frontpageTemplate
+        || heroData?.frontpageTemplate
         || 'template1';
 
     const heroCustomImage = heroData.customSideImage ? getAbsoluteUrl(heroData.customSideImage) : '';

@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Lock, Plus, Trash2, Upload, X, Unlock, Link as LinkIcon, Image as ImageIcon } from "lucide-react";
+import { Lock, Plus, Trash2, Upload, X, Unlock, Link as LinkIcon, Image as ImageIcon, ArrowRightLeft, Check } from "lucide-react";
 import { getSectionDisplayName, getSectionEditorMeta } from "../../../utils/editorConfig";
+import { isAmbiguousExperienceItem } from "../../../utils/sectionSanitizer";
 import { notify } from "../../../toast";
 
 export default function SectionContentInspector({
@@ -9,6 +10,8 @@ export default function SectionContentInspector({
   onUpdateContent,
   onToggleLocked,
   onRenameSection,
+  onVerifyExperienceItem,
+  onMoveExperienceItemToProjects,
 }) {
   const [labelDraft, setLabelDraft] = useState(null);
   if (!section) return null;
@@ -168,6 +171,36 @@ export default function SectionContentInspector({
                     )}
                   </div>
                 ))}
+
+                {arrayKey === "items" && st === "experience" && isAmbiguousExperienceItem(item) && (
+                  <div className="pt-2 mt-1 border-t border-amber-500/25 space-y-1.5">
+                    <p className="text-[10px] text-amber-400 leading-snug">
+                      No employer/company specified. Confirm classification so your history stays accurate:
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {onVerifyExperienceItem && (
+                        <button
+                          type="button"
+                          disabled={locked}
+                          onClick={() => onVerifyExperienceItem(section.id, idx)}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-semibold cursor-pointer disabled:opacity-40"
+                        >
+                          <Check className="w-3 h-3" /> Keep as Work Experience
+                        </button>
+                      )}
+                      {onMoveExperienceItemToProjects && (
+                        <button
+                          type="button"
+                          disabled={locked}
+                          onClick={() => onMoveExperienceItemToProjects(section.id, idx)}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 text-[10px] font-semibold cursor-pointer disabled:opacity-40"
+                        >
+                          <ArrowRightLeft className="w-3 h-3" /> Move to Projects
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 {arrayKey === "projects" && (
                   <div className="pt-1 flex items-center justify-between gap-2">

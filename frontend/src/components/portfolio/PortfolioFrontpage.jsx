@@ -26,10 +26,8 @@ const PortfolioFrontpage = ({ userData, sections = [], onVisualize }) => {
     const heroSec = sections.find(s => s.section_type === 'hero');
     const aboutSec = sections.find(s => s.section_type === 'about');
 
-    const templateId = userData?.frontpageTemplate 
-        || heroSec?.content_data?.frontpageTemplate 
-        || (typeof window !== 'undefined' && localStorage.getItem(`aurabuild_frontpage_${userData?.name || 'default'}`))
-        || (typeof window !== 'undefined' && localStorage.getItem('aurabuild_frontpage_default'))
+    const templateId = userData?.frontpageTemplate
+        || heroSec?.content_data?.frontpageTemplate
         || "template1";
 
     const name = heroSec?.content_data?.heading || (userData?.name && userData.name !== 'Developer' ? userData.name : "BHARANIDHARAN MARIAPPAN");

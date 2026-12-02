@@ -351,10 +351,6 @@ export default function WorkspaceLayout() {
   const handleTemplateChange = useCallback(
     (newTpl) => {
       setUserData((prev) => ({ ...prev, frontpageTemplate: newTpl }));
-      if (typeof window !== "undefined") {
-        localStorage.setItem(`aurabuild_frontpage_${userData?.name || "default"}`, newTpl);
-        localStorage.setItem("aurabuild_frontpage_default", newTpl);
-      }
       if (!isPublicPreview && updatePortfolioSettings) {
         updatePortfolioSettings({ frontpageTemplate: newTpl }).catch(() => { });
       }
@@ -372,7 +368,6 @@ export default function WorkspaceLayout() {
     },
     [
       setUserData,
-      userData?.name,
       isPublicPreview,
       updatePortfolioSettings,
       sections,

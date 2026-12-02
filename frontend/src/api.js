@@ -29,12 +29,36 @@ export const API = axios.create({
     baseURL: rawBaseUrl,
     timeout: 60000,
     withCredentials: true, // Send HTTPOnly cookies automatically
+    xsrfCookieName: 'csrftoken',
+    xsrfHeaderName: 'X-CSRFToken',
     headers: {
         'Content-Type': 'application/json',
     },
 });
 
 const IS_LOGGED_IN_KEY = 'aurabuild_is_logged_in';
+let cachedCsrfToken = null;
+
+function readCookieValue(name) {
+    if (typeof document === 'undefined' || !document.cookie) return null;
+    const prefix = `${name}=`;
+    const parts = document.cookie.split(';');
+    for (const part of parts) {
+        const trimmed = part.trim();
+        if (trimmed.startsWith(prefix)) {
+            return decodeURIComponent(trimmed.slice(prefix.length));
+        }
+    }
+    return null;
+}
+
+export function setCsrfToken(token) {
+    if (token) cachedCsrfToken = token;
+}
+
+export function getCsrfToken() {
+    return readCookieValue('csrftoken') || cachedCsrfToken;
+}
 
 export function setAuthTokens(access, refresh) {
     localStorage.setItem(IS_LOGGED_IN_KEY, 'true');
@@ -48,13 +72,14 @@ export function setAuthTokens(access, refresh) {
 
 export function clearAuthTokens() {
     localStorage.removeItem(IS_LOGGED_IN_KEY);
+    cachedCsrfToken = null;
     try {
         sessionStorage.removeItem('aurabuild_access_token');
         sessionStorage.removeItem('aurabuild_refresh_token');
     } catch { /* ignore */ }
 }
 
-// Request Interceptor: Send Bearer token fallback if present (for cross-domain Vercel <-> Render)
+// Request Interceptor: Send Bearer token fallback + CSRF token for unsafe methods
 API.interceptors.request.use(
     (config) => {
         try {
@@ -64,6 +89,13 @@ API.interceptors.request.use(
                 const token = sessionStorage.getItem('aurabuild_access_token');
                 if (token && !config.headers['Authorization']) {
                     config.headers['Authorization'] = `Bearer ${token}`;
+                }
+            }
+            const method = (config.method || 'get').toLowerCase();
+            if (['post', 'put', 'patch', 'delete'].includes(method)) {
+                const csrf = readCookieValue('csrftoken') || cachedCsrfToken;
+                if (csrf && !config.headers['X-CSRFToken']) {
+                    config.headers['X-CSRFToken'] = csrf;
                 }
             }
         } catch { /* ignore */ }
@@ -91,7 +123,12 @@ function flushSubscribers(success, accessToken = null) {
 
 // Response Interceptor: Handle local dev port fallback, 401 & Concurrent Refresh Queue via Cookie
 API.interceptors.response.use(
-    (response) => response,
+    (response) => {
+        if (response?.data?.csrf_token || response?.data?.csrfToken) {
+            setCsrfToken(response.data.csrf_token || response.data.csrfToken);
+        }
+        return response;
+    },
     (error) => {
         const originalRequest = error.config;
         if (!originalRequest) return Promise.reject(error);
@@ -135,13 +172,6 @@ API.interceptors.response.use(
         }
         originalRequest._retry = true;
 
-        const isLoggedIn = localStorage.getItem(IS_LOGGED_IN_KEY);
-        if (!isLoggedIn) {
-            clearAuthTokens();
-            return Promise.reject(error);
-        }
-
-
         if (isRefreshing) {
             return new Promise((resolve, reject) => {
                 pendingSubscribers.push({ resolve, reject });
@@ -164,10 +194,17 @@ API.interceptors.response.use(
             }
         } catch { /* ignore */ }
 
+        const csrf = readCookieValue('csrftoken') || cachedCsrfToken;
         // Refresh via HttpOnly cookie and/or fallback refresh token
         return axios
-            .post(`${API.defaults.baseURL}token/refresh/`, refreshPayload, { withCredentials: true })
+            .post(`${API.defaults.baseURL}token/refresh/`, refreshPayload, {
+                withCredentials: true,
+                ...(csrf ? { headers: { 'X-CSRFToken': csrf } } : {}),
+            })
             .then((refreshRes) => {
+                if (refreshRes.data?.csrf_token || refreshRes.data?.csrfToken) {
+                    setCsrfToken(refreshRes.data.csrf_token || refreshRes.data.csrfToken);
+                }
                 const newAccess = refreshRes.data?.access || null;
                 const newRefresh = refreshRes.data?.refresh || null;
                 setAuthTokens(newAccess, newRefresh);
@@ -179,7 +216,15 @@ API.interceptors.response.use(
                 return API(originalRequest);
             })
             .catch((refreshError) => {
-                clearAuthTokens();
+                const refreshStatus = refreshError?.response?.status;
+                if (refreshStatus === 401 || refreshStatus === 403 || !refreshError?.response?.status) {
+                    if (refreshStatus === 401 || refreshStatus === 403) {
+                        clearAuthTokens();
+                        if (typeof window !== 'undefined') {
+                            window.dispatchEvent(new CustomEvent('aurabuild-auth-expired'));
+                        }
+                    }
+                }
                 flushSubscribers(false);
                 return Promise.reject(refreshError);
             });

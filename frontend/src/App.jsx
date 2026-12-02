@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useState, useEffect, useCallback } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
 import { AppProvider, useAppContext } from "./context/AppContext";
+import { AUTH_STATES } from "./utils/authSession";
 import { WorkspaceProvider } from "./context/WorkspaceContext";
 import Toasts from "./components/Toasts.jsx";
 
@@ -43,23 +44,70 @@ class ErrorBoundary extends React.Component {
   }
 }
 
+function SessionUnavailableView({ errorMessage, onRetry, onSignOut }) {
+  return (
+    <div className="min-h-screen flex items-center justify-center p-6 bg-[var(--color-canvas-bg)] text-[var(--text-primary)]">
+      <div className="max-w-md w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-panel)] p-6 text-center space-y-4 shadow-xl">
+        <h2 className="text-lg font-bold">Session Temporarily Unavailable</h2>
+        <p className="text-sm text-[var(--text-muted)] leading-relaxed">
+          {errorMessage || "Unable to verify your session with the server. Your work is safe; retry once connectivity is restored."}
+        </p>
+        <div className="flex items-center justify-center gap-2.5 pt-2">
+          <button
+            type="button"
+            onClick={onRetry}
+            className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold cursor-pointer"
+          >
+            Retry Connection
+          </button>
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="px-4 py-2 rounded-xl border border-[var(--border-subtle)] text-xs font-semibold hover:bg-[var(--surface-hover)] cursor-pointer"
+          >
+            Sign In Again
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ProtectedRoute({ children }) {
-    const { isAuthenticated, isAuthLoading, themeMode } = useAppContext();
-    if (isAuthLoading) {
+    const { authStatus, isAuthLoading, authSessionError, retrySessionCheck, logout, themeMode } = useAppContext();
+    if (isAuthLoading || authStatus === AUTH_STATES.CHECKING) {
         return <PortfolioSkeleton themeMode={themeMode} isPreview={false} />;
     }
-    if (!isAuthenticated) {
+    if (authStatus === AUTH_STATES.TEMPORARILY_UNAVAILABLE) {
+        return (
+            <SessionUnavailableView
+                errorMessage={authSessionError}
+                onRetry={retrySessionCheck}
+                onSignOut={logout}
+            />
+        );
+    }
+    if (authStatus !== AUTH_STATES.AUTHENTICATED) {
         return <Navigate to="/" replace />;
     }
     return children;
 }
 
 function AdminProtectedRoute({ children }) {
-    const { isAuthenticated, isAuthLoading, userData, themeMode } = useAppContext();
-    if (isAuthLoading) {
+    const { authStatus, isAuthLoading, authSessionError, retrySessionCheck, logout, userData, themeMode } = useAppContext();
+    if (isAuthLoading || authStatus === AUTH_STATES.CHECKING) {
         return <PortfolioSkeleton themeMode={themeMode} isPreview={false} />;
     }
-    if (!isAuthenticated) {
+    if (authStatus === AUTH_STATES.TEMPORARILY_UNAVAILABLE) {
+        return (
+            <SessionUnavailableView
+                errorMessage={authSessionError}
+                onRetry={retrySessionCheck}
+                onSignOut={logout}
+            />
+        );
+    }
+    if (authStatus !== AUTH_STATES.AUTHENTICATED) {
         return <Navigate to="/" replace />;
     }
     if (!userData?.isStaff) {

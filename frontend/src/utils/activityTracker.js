@@ -1,4 +1,4 @@
-import { API } from "../api";
+import { API, getCsrfToken } from "../api";
 
 const SESSION_KEY_STORAGE = "aurabuild_session_id";
 
@@ -60,6 +60,8 @@ export function sendSessionHeartbeat({ sessionKey, activeSeconds = 0, pagePath =
     if (keepalive && typeof fetch === "function") {
       const base = (API.defaults.baseURL || "/api/").replace(/\/?$/, "/");
       const headers = { "Content-Type": "application/json" };
+      const csrf = getCsrfToken();
+      if (csrf) headers["X-CSRFToken"] = csrf;
       try {
         const token = sessionStorage.getItem("aurabuild_access_token");
         if (token) headers.Authorization = `Bearer ${token}`;

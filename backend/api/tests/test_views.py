@@ -1109,6 +1109,90 @@ class CareerPlatformReadinessTests(TestCase):
         self.assertGreater(ai_admin.json()['summary']['estimated_cost_usd'], 0)
 
 
+class StabilizationRegressionTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='stabilize@example.com',
+            email='stabilize@example.com',
+            password='pw',
+        )
+
+    @patch('api.views.resume.generate_text_with_fallback')
+    def test_resume_parser_preserves_work_experience_and_flags_ambiguous_entries(self, mock_llm):
+        mock_llm.return_value = SimpleNamespace(
+            text=(
+                '{"name":"Aarav","headline":"Engineer","about":"Bio",'
+                '"experience":['
+                '{"title":"Platform Engineer","company":"Flipkart","dates":"2023-2025","description":"Built internal system"},'
+                '{"title":"Student App Coordinator","company":"","dates":"2022","description":"Campus portal"}'
+                '],'
+                '"projects":[{"title":"RAG Tool","desc":"Vector search","tags":["Python"],"projectUrl":"https://github.com/a/b","githubUrl":""}],'
+                '"education":[],"skills":[],"certifications":[],"achievements":[],"publications":[]}'
+            ),
+            provider='gemini',
+            model_name='gemini-2.5-flash',
+            prompt_tokens=10,
+            completion_tokens=10,
+            total_tokens=20,
+        )
+        headers = auth_client(self.client, self.user)
+        txt_file = SimpleUploadedFile('resume.txt', b'Platform Engineer at Flipkart and Student App Coordinator', content_type='text/plain')
+        res = self.client.post(
+            reverse('upload-resume'),
+            {'resume': txt_file, 'preview_only': 'true'},
+            **headers,
+        )
+        self.assertEqual(res.status_code, 200)
+        data = res.json()['data']
+        titles = [e['title'] for e in data['experience']]
+        self.assertIn('Platform Engineer', titles)
+        self.assertIn('Student App Coordinator', titles)
+        ambiguous = next(e for e in data['experience'] if e['title'] == 'Student App Coordinator')
+        self.assertTrue(ambiguous.get('needs_review'))
+        # GitHub link inside projects is cleanly separated without inventing project migrations
+        self.assertEqual(len(data['projects']), 1)
+        self.assertEqual(data['projects'][0]['githubUrl'], 'https://github.com/a/b')
+        self.assertEqual(data['projects'][0]['projectUrl'], '')
+
+    def test_celery_broker_enforcement_health_check_and_failure_visibility(self):
+        from django.test.utils import override_settings
+        from api.models import ActivityEvent
+        from api.tasks import (
+            celery_worker_health_check,
+            ensure_durable_broker_for_async,
+            get_celery_health_status,
+            process_ai_refinement_task,
+        )
+
+        # Worker health check task runs cleanly
+        health_task_res = celery_worker_health_check()
+        self.assertEqual(health_task_res['status'], 'ok')
+
+        # Disallow missing broker in production
+        with override_settings(DEBUG=False, CELERY_DURABLE_BROKER_CONFIGURED=False):
+            with self.assertRaises(RuntimeError):
+                ensure_durable_broker_for_async()
+
+        # Disallow in-memory broker explicitly in status reporting
+        with override_settings(CELERY_BROKER_URL='memory://', CELERY_DURABLE_BROKER_CONFIGURED=False):
+            inmem_status = get_celery_health_status()
+            self.assertEqual(inmem_status['status'], 'misconfigured')
+            self.assertFalse(inmem_status['durable_broker'])
+
+        # Missing section aborts cleanly before calling LLM and logs failure visibility
+        res = process_ai_refinement_task(999999, 'Refine bio', 'about', {'bio': 'x'}, self.user.id)
+        self.assertFalse(res['success'])
+        self.assertTrue(AISessionLog.objects.filter(user=self.user, status='failed').exists())
+        self.assertTrue(ActivityEvent.objects.filter(user=self.user, event_name='ai_refinement_task_failed', status='failed').exists())
+
+        # Provider failure during task records failure telemetry cleanly
+        with patch('api.tasks.generate_text_with_fallback', side_effect=RuntimeError('Simulated provider timeout')):
+            with self.assertRaises(RuntimeError):
+                process_ai_refinement_task(None, 'Update bio', 'about', {'bio': 'x'}, self.user.id)
+        self.assertEqual(ActivityEvent.objects.filter(user=self.user, event_name='ai_refinement_task_failed', status='failed').count(), 2)
+
+
+
 
 
 

@@ -22,7 +22,8 @@ Never commit `.env`, `API KEYS.txt`, or SQLite databases to version control. Con
 | `RESEND_API_KEY` | Optional email | Resend API key for transactional workspace code & password reset emails. |
 | `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USE_TLS`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `DEFAULT_FROM_EMAIL` | Optional email | SMTP fallback credentials when `RESEND_API_KEY` is unset. |
 | `VERCEL_DEPLOY_HOOK_URL` | Optional hosting | Vercel Deploy Hook triggered when publishing via `/api/deploy/`. |
-| `REDIS_URL` | Optional cache/Celery | Redis URL (falls back to `LocMemCache` / in-memory when omitted). |
+| `REDIS_URL` | Celery / Cache | Durable Redis URL for cache & Celery worker broker/results (in-memory `memory://` brokers are disallowed when `DEBUG=False`). |
+| `CELERY_REQUIRED` | Optional | Set `True` in production to fail startup unless a durable `REDIS_URL` or `CELERY_BROKER_URL` is configured. |
 | `ADMIN_EMAIL` | Admin Console | Admin login email auto-synced on `migrate` (`post_migrate`) and by `python manage.py ensure_admin`. |
 | `ADMIN_PASSWORD` | Admin Console | Admin password auto-synced on `migrate` (`post_migrate`) and by `python manage.py ensure_admin` (set in Render/local `.env`, never commit to Git). |
 
@@ -97,18 +98,19 @@ npm run build
 2. Set Build Command `npm run build` and Output Directory `dist`.
 3. `frontend/vercel.json` rewrites SPA routes cleanly to `/index.html`.
 
-### Mobile Android Shell (Capacitor)
+### Mobile Android Shell (Capacitor 8)
 
-`capacitor.config.json` points `webDir` to `frontend/dist`.
+`capacitor.config.json` at the repository root points `webDir` to `frontend/dist`, and both root `package.json` and `frontend/package.json` are aligned on `@capacitor/*` `^8.5.2` (matching `android/variables.gradle` SDK 36 / AGP 8.13.0 / Gradle 8.14.3).
 
 1. Build web assets first:
    ```bash
    cd frontend && npm run build
    ```
-2. Sync web assets into Android (run from `frontend/` where `@capacitor/cli` `^8.5.2` matches `android/variables.gradle` SDK 36):
+2. Install root Capacitor dependencies (once) and sync web assets into Android from the **repository root**:
    ```bash
+   npm install
    npx cap sync android
    npx cap open android
    ```
-3. Note: Root `package.json` still lists legacy `@capacitor/*: ^6.0.0` dependencies; run Capacitor CLI commands from `frontend/` (or align root `package.json` to `^8.5.2`) before generating release APKs/AABs in Android Studio.
+3. Notice `android/capacitor.settings.gradle` resolves `:capacitor-android` from the repository root `node_modules/@capacitor/android/capacitor`; always run `npx cap sync android` from the repository root so CLI, core, and Android native versions remain aligned at `8.5.2`.
 

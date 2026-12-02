@@ -11,8 +11,18 @@ const fastClone = (obj) => {
 };
 import { API } from '../api';
 import { useAppContext } from './AppContext';
-import { DEFAULT_BLOCK_DATA, SECTION_ORDER_WEIGHTS, DEFAULT_SHOWCASE_SECTIONS } from '../utils/constants';
+import { DEFAULT_BLOCK_DATA, SECTION_ORDER_WEIGHTS } from '../utils/constants';
 import { ensureGoogleFontLoaded } from '../utils/fontLoader';
+import {
+    buildWorkspaceCacheScope,
+    purgeOtherAccountWorkspaceCaches,
+    readScopedWorkspaceCache,
+    writeScopedWorkspaceCache,
+} from '../utils/workspaceCache';
+import {
+    convertExperienceItemToProject,
+    sanitizeAndSortSections,
+} from '../utils/sectionSanitizer';
 import { notify } from '../toast';
 
 const FONT_CLASS_TO_FAMILY = {
@@ -56,15 +66,12 @@ export const useWorkspace = () => {
 
 export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUserData = null, portfolioId = null }) => {
     const appContext = useAppContext();
-    
+
     // For public previews, we override the user data with reactive local state
     const [publicUserData, setPublicUserData] = useState(previewUserData || {});
     const userData = isPublicPreview ? publicUserData : appContext.userData;
     const setUserData = isPublicPreview ? setPublicUserData : appContext.setUserData;
     const themeMode = appContext.themeMode;
-
-    const userKey = (userData?.email || userData?.name || previewUserData?.name || 'default').toLowerCase().replace(/[^a-z0-9]/g, '');
-    const cacheScope = `${userKey}_${portfolioId || 'active'}`;
 
     // --- Loading & Sync States ---
     const [isSectionsLoading, setIsSectionsLoading] = useState(true);
@@ -83,6 +90,21 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
         publishedUrl: '',
         careerTrack: 'software_developer',
     });
+
+    // Cache scope strictly isolated per authenticated user ID and portfolio ID.
+    // Returns null for public previews or unauthenticated state so private caches are never read/written.
+    const loadCacheScope = buildWorkspaceCacheScope({
+        userId: userData?.id,
+        email: userData?.email,
+        portfolioId: portfolioId || null,
+        isPublicPreview,
+    });
+    const cacheScope = buildWorkspaceCacheScope({
+        userId: userData?.id,
+        email: userData?.email,
+        portfolioId: portfolioMeta?.id || portfolioId || null,
+        isPublicPreview,
+    });
     const hasLoadedInitialSettingsRef = useRef(false);
     const syncedSettingsRef = useRef({
         globalBg: undefined,
@@ -94,35 +116,24 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
     const pendingPatchTimersRef = useRef({});
     const pendingPatchPayloadsRef = useRef({});
     const patchRevisionRef = useRef({});
+    const lastActiveScopeRef = useRef(loadCacheScope);
 
     // --- Centralized Backend State (Account & Portfolio Isolated) ---
     const [pages, setPages] = useState(() => {
-        if (isPublicPreview) return [];
-        try {
-            const cached = localStorage.getItem(`aurabuild_cached_pages_${cacheScope}`);
-            if (cached) {
-                const parsed = JSON.parse(cached);
-                if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-            }
-        } catch { /* ignore */ }
-        return [{ id: 'default-home', name: 'Home', sections: DEFAULT_SHOWCASE_SECTIONS }];
+        if (isPublicPreview || !loadCacheScope) return [];
+        const cached = readScopedWorkspaceCache(loadCacheScope, 'pages', { parseJson: true });
+        return Array.isArray(cached) && cached.length > 0 ? cached : [];
     });
 
     const [activePageState, setActivePageState] = useState("Home");
     const activePage = activePageState;
 
     const [sections, setSections] = useState(() => {
-        if (isPublicPreview) return [];
-        try {
-            const cached = localStorage.getItem(`aurabuild_cached_sections_${cacheScope}`);
-            if (cached) {
-                const parsed = JSON.parse(cached);
-                if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-            }
-        } catch { /* ignore */ }
-        return DEFAULT_SHOWCASE_SECTIONS;
+        if (isPublicPreview || !loadCacheScope) return [];
+        const cached = readScopedWorkspaceCache(loadCacheScope, 'sections', { parseJson: true });
+        return Array.isArray(cached) && cached.length > 0 ? sanitizeAndSortSections(cached) : [];
     });
-    
+
     const sectionsRef = useRef(sections);
 
 
@@ -135,38 +146,34 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
 
     // --- GLOBAL BACKGROUND & FONT STATE ---
     const [globalBg, setGlobalBg] = useState(() => {
-        return userData?.globalBg || localStorage.getItem(`aurabuild_bg_${userData?.name || 'default'}`) || null;
+        if (isPublicPreview || !loadCacheScope) return null;
+        return readScopedWorkspaceCache(loadCacheScope, 'bg') || null;
     });
 
     const [globalFont, setGlobalFont] = useState(() => {
-        return userData?.globalFont || localStorage.getItem(`aurabuild_font_${userData?.name || 'default'}`) || 'font-inter';
+        if (isPublicPreview || !loadCacheScope) return 'font-inter';
+        return readScopedWorkspaceCache(loadCacheScope, 'font') || 'font-inter';
     });
 
     const [customFontSize, setCustomFontSize] = useState(() => {
-        if (isPublicPreview) return "base";
-        try { return localStorage.getItem(`aurabuild_fontsize_${cacheScope}`) || "base"; } catch { return "base"; }
+        if (isPublicPreview || !loadCacheScope) return "base";
+        return readScopedWorkspaceCache(loadCacheScope, 'fontSize') || "base";
     }); // sm, base, lg, xl
     const [customAccentColor, setCustomAccentColor] = useState(() => {
-        if (isPublicPreview) return null;
-        try { return localStorage.getItem(`aurabuild_accent_${cacheScope}`) || null; } catch { return null; }
+        if (isPublicPreview || !loadCacheScope) return null;
+        return readScopedWorkspaceCache(loadCacheScope, 'accent') || null;
     });
     const [buttonStyle, setButtonStyle] = useState("rounded"); // rounded | pill | sharp
     const [sectionSpacing, setSectionSpacing] = useState("normal"); // compact | normal | relaxed
 
     useEffect(() => {
-        if (isPublicPreview) return;
-        try { localStorage.setItem(`aurabuild_fontsize_${cacheScope}`, customFontSize || "base"); } catch { /* ignore */ }
+        if (isPublicPreview || !cacheScope) return;
+        writeScopedWorkspaceCache(cacheScope, 'fontSize', customFontSize || "base");
     }, [customFontSize, cacheScope, isPublicPreview]);
 
     useEffect(() => {
-        if (isPublicPreview) return;
-        try {
-            if (customAccentColor) {
-                localStorage.setItem(`aurabuild_accent_${cacheScope}`, customAccentColor);
-            } else {
-                localStorage.removeItem(`aurabuild_accent_${cacheScope}`);
-            }
-        } catch { /* ignore */ }
+        if (isPublicPreview || !cacheScope) return;
+        writeScopedWorkspaceCache(cacheScope, 'accent', customAccentColor || null);
     }, [customAccentColor, cacheScope, isPublicPreview]);
 
     const updatePortfolioSettings = useCallback(async (patch) => {
@@ -221,55 +228,58 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
                     buttonStyle: buttonStyle || "rounded",
                     sectionSpacing: sectionSpacing || "normal",
                 },
-            }).catch(() => {});
+            }).catch(() => { });
         }
     }, [customFontSize, customAccentColor, buttonStyle, sectionSpacing, isPublicPreview, updatePortfolioSettings]);
 
     useEffect(() => {
+        if (!isPublicPreview && cacheScope) {
+            writeScopedWorkspaceCache(cacheScope, 'bg', globalBg || null);
+        }
         if (globalBg) {
-            localStorage.setItem(`aurabuild_bg_${userData?.name || 'default'}`, globalBg);
             if (setUserData) setUserData(prev => ({ ...prev, globalBg }));
-        } else {
-            localStorage.removeItem(`aurabuild_bg_${userData?.name || 'default'}`);
         }
         const normalizedBg = globalBg || "";
         if (!isPublicPreview && hasLoadedInitialSettingsRef.current && syncedSettingsRef.current.globalBg !== normalizedBg) {
             syncedSettingsRef.current.globalBg = normalizedBg;
-            updatePortfolioSettings({ globalBg: normalizedBg }).catch(() => {});
+            updatePortfolioSettings({ globalBg: normalizedBg }).catch(() => { });
         }
-    }, [globalBg, userData?.name, setUserData, isPublicPreview, updatePortfolioSettings]);
+    }, [globalBg, cacheScope, setUserData, isPublicPreview, updatePortfolioSettings]);
 
     useEffect(() => {
         if (globalFont) {
             ensureGoogleFontLoaded(FONT_CLASS_TO_FAMILY[globalFont] || globalFont);
-            localStorage.setItem(`aurabuild_font_${userData?.name || 'default'}`, globalFont);
+            if (!isPublicPreview && cacheScope) {
+                writeScopedWorkspaceCache(cacheScope, 'font', globalFont);
+            }
             if (setUserData) setUserData(prev => ({ ...prev, globalFont }));
         }
         if (!isPublicPreview && hasLoadedInitialSettingsRef.current && syncedSettingsRef.current.globalFont !== globalFont) {
             syncedSettingsRef.current.globalFont = globalFont;
-            updatePortfolioSettings({ globalFont }).catch(() => {});
+            updatePortfolioSettings({ globalFont }).catch(() => { });
         }
-    }, [globalFont, userData?.name, setUserData, isPublicPreview, updatePortfolioSettings]);
-    
+    }, [globalFont, cacheScope, setUserData, isPublicPreview, updatePortfolioSettings]);
+
     // --- Sync Theme to Backend ---
     useEffect(() => {
         if (userData?.theme && !isPublicPreview && hasLoadedInitialSettingsRef.current && syncedSettingsRef.current.theme !== userData.theme) {
             syncedSettingsRef.current.theme = userData.theme;
-            updatePortfolioSettings({ theme: userData.theme }).catch(() => {});
+            updatePortfolioSettings({ theme: userData.theme }).catch(() => { });
         }
     }, [userData?.theme, isPublicPreview, updatePortfolioSettings]);
 
-    // --- Sync Frontpage Template to Backend & LocalStorage ---
+    // --- Sync Frontpage Template to Backend & Scoped LocalStorage ---
     useEffect(() => {
         if (userData?.frontpageTemplate) {
-            localStorage.setItem(`aurabuild_frontpage_${userData?.name || 'default'}`, userData.frontpageTemplate);
-            localStorage.setItem(`aurabuild_frontpage_default`, userData.frontpageTemplate);
+            if (!isPublicPreview && cacheScope) {
+                writeScopedWorkspaceCache(cacheScope, 'frontpage', userData.frontpageTemplate);
+            }
             if (!isPublicPreview && hasLoadedInitialSettingsRef.current && syncedSettingsRef.current.frontpageTemplate !== userData.frontpageTemplate) {
                 syncedSettingsRef.current.frontpageTemplate = userData.frontpageTemplate;
-                updatePortfolioSettings({ frontpageTemplate: userData.frontpageTemplate }).catch(() => {});
+                updatePortfolioSettings({ frontpageTemplate: userData.frontpageTemplate }).catch(() => { });
             }
         }
-    }, [userData?.frontpageTemplate, userData?.name, isPublicPreview, updatePortfolioSettings]);
+    }, [userData?.frontpageTemplate, cacheScope, isPublicPreview, updatePortfolioSettings]);
 
     // Derive active theme cleanly
     const currentTheme = (userData && userData.theme) || 'modern_glass';
@@ -286,7 +296,7 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
             return newLogs.map(log => log.timestamp ? log : { ...log, timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
         });
     };
-    
+
     const terminalLogs = terminalLogsState;
 
     const [history, setHistory] = useState({ past: [], future: [] });
@@ -297,121 +307,65 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
         sectionsRef.current = sections;
     }, [sections]);
 
-    // Helper to ensure projects are not trapped in experience and sections are in canonical portfolio order
-    const sanitizeAndSortSections = (rawSections) => {
-        if (!Array.isArray(rawSections)) return [];
-        
-        let processed = rawSections;
-        const experienceSec = rawSections.find(s => s.section_type === 'experience');
-        
-        if (experienceSec && experienceSec.content_data && Array.isArray(experienceSec.content_data.items)) {
-            const expItems = experienceSec.content_data.items;
-            const projectIndicators = [
-                'assistant', 'builder', 'portal', 'shortlister', 'app', 'system',
-                'platform', 'rag', 'intelligence', 'analyzer', 'dashboard', 'tool',
-                'bot', 'website', 'clone', 'tracker', 'portfolio'
-            ];
-            
-            const projectsToMigrate = [];
-            const genuineExp = [];
-            
-            for (const item of expItems) {
-                const title = String(item.title || '').trim().toLowerCase();
-                const company = String(item.company || '').trim().toLowerCase();
-                const isProj = !company || company === 'company' || company === 'n/a' || projectIndicators.some(ind => title.includes(ind));
-                
-                if (isProj) {
-                    const candidateUrl = item.projectUrl || item.url || '';
-                    const isGit = /github\.com|gitlab\.com|\.git$/i.test(candidateUrl);
-                    projectsToMigrate.push({
-                        title: item.title,
-                        desc: item.description || item.desc || '',
-                        tags: item.tags || [],
-                        projectUrl: isGit ? '' : candidateUrl,
-                        githubUrl: isGit ? candidateUrl : (item.githubUrl || '')
-                    });
-                } else {
-                    genuineExp.push(item);
-                }
-            }
-            
-            if (projectsToMigrate.length > 0) {
-                processed = processed.map(s => {
-                    if (s.section_type === 'projects_grid') {
-                        const currentProjects = s.content_data?.projects || [];
-                        const titles = new Set(currentProjects.map(p => String(p.title || '').toLowerCase()));
-                        const newProjects = [...currentProjects];
-                        for (const p of projectsToMigrate) {
-                            if (!titles.has(p.title.toLowerCase())) {
-                                newProjects.push(p);
-                                titles.add(p.title.toLowerCase());
-                            }
-                        }
-                        return {
-                            ...s,
-                            content_data: { ...s.content_data, projects: newProjects }
-                        };
-                    }
-                    if (s.section_type === 'experience') {
-                        return {
-                            ...s,
-                            content_data: { ...s.content_data, items: genuineExp }
-                        };
-                    }
-                    return s;
-                });
-            }
-        }
-
-        // Sanitize all projects in projects_grid sections to ensure clean separation of live vs github repo links
-        processed = processed.map(s => {
-            if (s.section_type === 'projects_grid' && s.content_data && Array.isArray(s.content_data.projects)) {
-                const normalizedProjects = s.content_data.projects.map(p => {
-                    let pUrl = String(p.projectUrl || p.liveUrl || p.demo_link || '').trim();
-                    let ghUrl = String(p.githubUrl || p.repoUrl || p.repo_url || '').trim();
-                    const isPUrlGit = /github\.com|gitlab\.com|\.git$/i.test(pUrl);
-                    if (isPUrlGit && !ghUrl) {
-                        ghUrl = pUrl;
-                        pUrl = '';
-                    }
-                    return {
-                        ...p,
-                        projectUrl: pUrl,
-                        githubUrl: ghUrl
-                    };
-                });
-                return {
-                    ...s,
-                    content_data: {
-                        ...s.content_data,
-                        projects: normalizedProjects
-                    }
-                };
-            }
-            return s;
-        });
-        
-        return [...processed].sort((a, b) => {
-            const ordA = typeof a.order === 'number' ? a.order : (SECTION_ORDER_WEIGHTS[a.section_type] ?? 100);
-            const ordB = typeof b.order === 'number' ? b.order : (SECTION_ORDER_WEIGHTS[b.section_type] ?? 100);
-            if (ordA !== ordB) return ordA - ordB;
-            return (Number(a.id) || 0) - (Number(b.id) || 0);
-        });
-    };
+    const flushPendingSavesRef = useRef(null);
 
     // BOOT SEQUENCE
     useEffect(() => {
+        let cancelled = false;
+        const scopeChanged = lastActiveScopeRef.current !== loadCacheScope;
+        lastActiveScopeRef.current = loadCacheScope;
+
+        if (!isPublicPreview && (userData?.id || userData?.email)) {
+            purgeOtherAccountWorkspaceCaches({ userId: userData?.id, email: userData?.email });
+        }
+
+        if (scopeChanged) {
+            Object.keys(pendingPatchTimersRef.current).forEach((secId) => {
+                clearTimeout(pendingPatchTimersRef.current[secId]);
+                delete pendingPatchTimersRef.current[secId];
+            });
+            pendingPatchPayloadsRef.current = {};
+            patchRevisionRef.current = {};
+            hasLoadedInitialSettingsRef.current = false;
+            syncedSettingsRef.current = {
+                globalBg: undefined,
+                globalFont: undefined,
+                theme: undefined,
+                frontpageTemplate: undefined,
+                themeConfig: undefined,
+            };
+            setHistory({ past: [], future: [] });
+            const nextCachedPages = (!isPublicPreview && loadCacheScope)
+                ? readScopedWorkspaceCache(loadCacheScope, 'pages', { parseJson: true })
+                : null;
+            const nextCachedSections = (!isPublicPreview && loadCacheScope)
+                ? readScopedWorkspaceCache(loadCacheScope, 'sections', { parseJson: true })
+                : null;
+            setPages(Array.isArray(nextCachedPages) && nextCachedPages.length > 0 ? nextCachedPages : []);
+            const restoredSections = Array.isArray(nextCachedSections) && nextCachedSections.length > 0
+                ? sanitizeAndSortSections(nextCachedSections)
+                : [];
+            sectionsRef.current = restoredSections;
+            setSections(restoredSections);
+            setGlobalBg((!isPublicPreview && loadCacheScope) ? (readScopedWorkspaceCache(loadCacheScope, 'bg') || null) : null);
+            setGlobalFont((!isPublicPreview && loadCacheScope) ? (readScopedWorkspaceCache(loadCacheScope, 'font') || 'font-inter') : 'font-inter');
+            setCustomFontSize((!isPublicPreview && loadCacheScope) ? (readScopedWorkspaceCache(loadCacheScope, 'fontSize') || 'base') : 'base');
+            setCustomAccentColor((!isPublicPreview && loadCacheScope) ? (readScopedWorkspaceCache(loadCacheScope, 'accent') || null) : null);
+        }
+
         const loadWorkspace = async () => {
             setIsSectionsLoading(true);
             setPublicNotFound(false);
             try {
                 let pagesData = [];
+                let resolvedPortfolioId = portfolioId || null;
                 if (isPublicPreview && userData?.name) {
                     const cleanUsername = userData.name.toLowerCase().replace(/[^a-z0-9]/g, '');
                     const urlParams = new URLSearchParams(window.location.search);
                     const slugParam = urlParams.get('portfolio');
                     const query = slugParam ? `?portfolio=${encodeURIComponent(slugParam)}` : '';
                     const res = await API.get(`public-portfolio/${cleanUsername}/${query}`);
+                    if (cancelled) return;
                     pagesData = res.data.pages || res.data;
                     if (res.data.settings) {
                         setGlobalBg(res.data.settings.globalBg || null);
@@ -422,15 +376,15 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
                         if (tCfg.buttonStyle) setButtonStyle(tCfg.buttonStyle);
                         if (tCfg.sectionSpacing) setSectionSpacing(tCfg.sectionSpacing);
                         const fpTpl = res.data.settings.frontpageTemplate || 'template1';
-                            if (setUserData) {
-                                setUserData(prev => ({
-                                    ...prev,
-                                    frontpageTemplate: fpTpl,
-                                    ...(res.data.settings.theme ? { theme: res.data.settings.theme } : {}),
-                                    ...(res.data.owner_name ? { name: res.data.owner_name } : {})
-                                }));
-                            }
-                            setPortfolioMeta(prev => ({
+                        if (setUserData) {
+                            setUserData(prev => ({
+                                ...prev,
+                                frontpageTemplate: fpTpl,
+                                ...(res.data.settings.theme ? { theme: res.data.settings.theme } : {}),
+                                ...(res.data.owner_name ? { name: res.data.owner_name } : {})
+                            }));
+                        }
+                        setPortfolioMeta(prev => ({
                             ...prev,
                             title: res.data.title || prev.title,
                             slug: res.data.slug || prev.slug,
@@ -442,21 +396,24 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
                 } else {
                     const pidParam = portfolioId ? { portfolio_id: portfolioId } : {};
                     if (portfolioId) {
-                        await API.patch(`portfolios/${portfolioId}/`, { is_active: true }).catch(() => {});
+                        await API.patch(`portfolios/${portfolioId}/`, { is_active: true }).catch(() => { });
                     }
                     const res = await API.get('pages/', { params: pidParam });
+                    if (cancelled) return;
                     pagesData = res.data;
                     try {
                         const settingsRes = await API.get('portfolio-settings/', { params: pidParam });
+                        if (cancelled) return;
                         if (settingsRes.data) {
+                            resolvedPortfolioId = settingsRes.data.id || portfolioId || null;
                             const loadedBg = settingsRes.data.globalBg || null;
                             const loadedFont = settingsRes.data.globalFont || 'font-inter';
                             const fpTpl = settingsRes.data.frontpageTemplate || 'template1';
                             const loadedTheme = settingsRes.data.theme || userData?.theme;
                             const loadedCfg = settingsRes.data.themeConfig || {};
                             const normalizedCfg = {
-                                baseFontSize: loadedCfg.baseFontSize || customFontSize || "base",
-                                accentColor: loadedCfg.accentColor !== undefined ? loadedCfg.accentColor : (customAccentColor || null),
+                                baseFontSize: loadedCfg.baseFontSize || "base",
+                                accentColor: loadedCfg.accentColor !== undefined ? loadedCfg.accentColor : null,
                                 buttonStyle: loadedCfg.buttonStyle || "rounded",
                                 sectionSpacing: loadedCfg.sectionSpacing || "normal",
                             };
@@ -482,7 +439,7 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
                             }
                             setPortfolioMeta(prev => ({
                                 ...prev,
-                                id: settingsRes.data.id || portfolioId || prev.id,
+                                id: resolvedPortfolioId || prev.id,
                                 title: settingsRes.data.title || prev.title,
                                 slug: settingsRes.data.slug || prev.slug,
                                 isPublished: Boolean(settingsRes.data.isPublished),
@@ -495,72 +452,89 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
                     } catch { /* ignore */ }
                     hasLoadedInitialSettingsRef.current = true;
                 }
-                
+
                 if (pagesData && pagesData.length > 0) {
                     setPages(pagesData);
                     const firstPage = pagesData[0];
                     setActivePageState(firstPage.name);
                     const sorted = sanitizeAndSortSections(firstPage.sections || []);
+                    sectionsRef.current = sorted;
                     setSections(sorted);
                     lastLoadedPage.current = firstPage.name;
                     setSaveStatus('saved');
                     setLastSavedAt(Date.now());
-                    
-                    if (!isPublicPreview) {
-                        try {
-                            localStorage.setItem(`aurabuild_cached_sections_${cacheScope}`, JSON.stringify(sorted));
-                            localStorage.setItem(`aurabuild_cached_pages_${cacheScope}`, JSON.stringify(pagesData));
-                        } catch { /* ignore */ }
+
+                    const writeScope = buildWorkspaceCacheScope({
+                        userId: userData?.id,
+                        email: userData?.email,
+                        portfolioId: resolvedPortfolioId,
+                        isPublicPreview,
+                    });
+                    if (!isPublicPreview && writeScope) {
+                        writeScopedWorkspaceCache(writeScope, 'sections', sorted, { stringifyJson: true });
+                        writeScopedWorkspaceCache(writeScope, 'pages', pagesData, { stringifyJson: true });
                     }
-                    
+
                     setTerminalLogs(prev => [...prev, { type: "success", text: "[SUCCESS] Workspace synchronized with backend database." }]);
                 } else if (!isPublicPreview) {
                     try {
-                        const pid = portfolioMeta?.id || portfolioId;
+                        const pid = resolvedPortfolioId || portfolioId;
                         const createRes = await API.post('pages/create/', {
                             name: 'Home',
                             ...(pid ? { portfolio_id: pid } : {}),
                         });
+                        if (cancelled) return;
                         setPages([createRes.data]);
                         setActivePageState(createRes.data.name || 'Home');
-                        setSections(sanitizeAndSortSections(createRes.data.sections || []));
+                        const initialSections = sanitizeAndSortSections(createRes.data.sections || []);
+                        sectionsRef.current = initialSections;
+                        setSections(initialSections);
                         lastLoadedPage.current = createRes.data.name || 'Home';
                     } catch { /* ignore */ }
                 }
             } catch {
+                if (cancelled) return;
                 if (isPublicPreview) {
                     setPublicNotFound(true);
                     setSections([]);
                 }
                 setTerminalLogs(prev => [...prev, { type: "error", text: "[ERROR] Failed to load workspace from server." }]);
             } finally {
-                setIsSectionsLoading(false);
+                if (!cancelled) {
+                    setIsSectionsLoading(false);
+                }
             }
         };
         loadWorkspace();
+        return () => {
+            cancelled = true;
+        };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [isPublicPreview, previewUserData?.name, portfolioId]);
+    }, [isPublicPreview, previewUserData?.name, portfolioId, loadCacheScope]);
 
     // Keep active workspace sections persisted to localStorage on every change (account & portfolio scoped)
     useEffect(() => {
-        if (sections && sections.length > 0 && !isPublicPreview) {
-            try {
-                localStorage.setItem(`aurabuild_cached_sections_${cacheScope}`, JSON.stringify(sections));
-            } catch { /* ignore */ }
+        if (sections && sections.length > 0 && !isPublicPreview && cacheScope) {
+            writeScopedWorkspaceCache(cacheScope, 'sections', sections, { stringifyJson: true });
         }
     }, [sections, cacheScope, isPublicPreview]);
 
     const setActivePage = useCallback((nextPageName) => {
+        if (!isPublicPreview && flushPendingSavesRef.current) {
+            flushPendingSavesRef.current();
+        }
         setActivePageState(nextPageName);
         if (lastLoadedPage.current !== nextPageName) {
             const pageObj = pages.find(p => p.name === nextPageName);
             if (pageObj) {
-                setSections(sanitizeAndSortSections(pageObj.sections || []));
+                const nextSections = sanitizeAndSortSections(pageObj.sections || []);
+                sectionsRef.current = nextSections;
+                setSections(nextSections);
                 setHistory({ past: [], future: [] });
                 lastLoadedPage.current = nextPageName;
             }
         }
-    }, [pages]);
+    }, [pages, isPublicPreview]);
 
     // Note: Keep workspace routes clean without leaking secret access codes into browser history.
 
@@ -841,6 +815,22 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
         return true;
     };
 
+    useEffect(() => {
+        flushPendingSavesRef.current = flushPendingSaves;
+    });
+
+    // Automatically recover queued/failed saves when browser regains connectivity
+    useEffect(() => {
+        if (isPublicPreview) return undefined;
+        const handleOnline = () => {
+            if (Object.keys(pendingPatchPayloadsRef.current).length > 0) {
+                flushPendingSavesRef.current?.();
+            }
+        };
+        window.addEventListener('online', handleOnline);
+        return () => window.removeEventListener('online', handleOnline);
+    }, [isPublicPreview]);
+
     const handleUpdateSectionContent = (sectionId, key, value, options = {}) => {
         const currentSections = sectionsRef.current;
         const targetOriginal = currentSections.find(s => String(s.id) === String(sectionId));
@@ -951,6 +941,108 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
         handleUpdateSectionEditorMeta(sectionId, { customLabel: String(customLabel || '').trim().slice(0, 60) });
     };
 
+    const markExperienceItemVerified = (sectionId, itemIndex) => {
+        const target = sectionsRef.current.find(s => String(s.id) === String(sectionId));
+        if (!target || !Array.isArray(target.content_data?.items)) return;
+        const nextItems = target.content_data.items.map((item, idx) => (
+            idx === itemIndex
+                ? { ...item, entryType: 'experience', verifiedType: 'experience' }
+                : item
+        ));
+        handleUpdateSectionContent(sectionId, 'items', nextItems);
+        notify("Entry confirmed as Work Experience.", "success");
+    };
+
+    const moveExperienceItemToProjects = async (sectionId, itemIndex) => {
+        const currentSections = sectionsRef.current;
+        const expSec = currentSections.find(s => String(s.id) === String(sectionId));
+        if (!expSec || !Array.isArray(expSec.content_data?.items)) return false;
+        const rawItem = expSec.content_data.items[itemIndex];
+        if (!rawItem) return false;
+        if (expSec.content_data?._editor?.locked) {
+            notify("Section is locked. Unlock it first to reorganize entries.", "info");
+            return false;
+        }
+
+        const convertedProject = convertExperienceItemToProject(rawItem);
+        if (!convertedProject) return false;
+
+        const nextExpItems = expSec.content_data.items.filter((_, idx) => idx !== itemIndex);
+        let projectsSec = currentSections.find(s => s.section_type === 'projects_grid');
+        let nextSections = currentSections.map(sec => {
+            if (String(sec.id) === String(sectionId)) {
+                return { ...sec, content_data: { ...sec.content_data, items: nextExpItems } };
+            }
+            if (projectsSec && String(sec.id) === String(projectsSec.id)) {
+                const existingProjects = Array.isArray(sec.content_data?.projects) ? sec.content_data.projects : [];
+                return {
+                    ...sec,
+                    content_data: { ...sec.content_data, projects: [...existingProjects, convertedProject] },
+                };
+            }
+            return sec;
+        });
+
+        const activePageObj = pages.find(p => p.name === activePage);
+        if (!projectsSec) {
+            const tempProjId = `sec-${Date.now()}`;
+            const projOrder = (SECTION_ORDER_WEIGHTS.projects_grid ?? 60);
+            const newProjSec = {
+                id: tempProjId,
+                section_type: 'projects_grid',
+                order: projOrder,
+                content_data: {
+                    title: 'Showcase of Innovations',
+                    projects: [convertedProject],
+                },
+            };
+            projectsSec = newProjSec;
+            nextSections = sanitizeAndSortSections([...nextSections, newProjSec]);
+            if (!isPublicPreview && activePageObj && /^\d+$/.test(String(activePageObj.id))) {
+                try {
+                    const createdRes = await API.post('sections/', {
+                        page_id: activePageObj.id,
+                        page: activePageObj.id,
+                        section_type: 'projects_grid',
+                        order: projOrder,
+                        content_data: newProjSec.content_data,
+                    });
+                    if (createdRes?.data?.id) {
+                        nextSections = nextSections.map(s => (s.id === tempProjId ? createdRes.data : s));
+                        projectsSec = createdRes.data;
+                    }
+                } catch {
+                    notify("Failed to create Projects section for migration.", "error");
+                    return false;
+                }
+            }
+        }
+
+        sectionsRef.current = nextSections;
+        commitHistory(nextSections, currentSections);
+
+        if (!isPublicPreview) {
+            setSaveStatus('saving');
+            try {
+                if (/^\d+$/.test(String(sectionId))) {
+                    const updatedExp = nextSections.find(s => String(s.id) === String(sectionId));
+                    await API.patch(`sections/${sectionId}/`, { content_data: updatedExp.content_data });
+                }
+                if (projectsSec && /^\d+$/.test(String(projectsSec.id))) {
+                    const updatedProj = nextSections.find(s => String(s.id) === String(projectsSec.id));
+                    await API.patch(`sections/${projectsSec.id}/`, { content_data: updatedProj.content_data });
+                }
+                setSaveStatus('saved');
+                setLastSavedAt(Date.now());
+            } catch (err) {
+                setSaveStatus('error');
+                setSaveError(err.response?.data?.error || 'Failed to persist entry migration.');
+            }
+        }
+        notify(`Moved "${convertedProject.title}" to Projects.`, "success");
+        return true;
+    };
+
     const handleDropSection = async (activeId, overId) => {
         const currentSections = sectionsRef.current;
         const oldIndex = currentSections.findIndex(s => String(s.id) === String(activeId));
@@ -1040,23 +1132,30 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
                     content_data: defaultContent,
                 });
                 const savedSec = res.data;
+                const latestTempSec = sectionsRef.current.find(s => s.id === tempId);
+                const hasConcurrentEdit = latestTempSec && JSON.stringify(latestTempSec.content_data) !== JSON.stringify(defaultContent);
+                const resolvedContent = hasConcurrentEdit ? latestTempSec.content_data : savedSec.content_data;
+                const mergedSaved = { ...savedSec, content_data: resolvedContent };
                 setSections(prev => {
-                    const updated = prev.map(s => (s.id === tempId ? { ...savedSec, order: s.order ?? savedSec.order } : s));
+                    const updated = prev.map(s => (s.id === tempId ? { ...mergedSaved, order: s.order ?? mergedSaved.order } : s));
                     sectionsRef.current = updated;
                     return updated;
                 });
                 setPages(prevPages => prevPages.map(p => (
                     p.name === activePage
-                        ? { ...p, sections: (p.sections || []).map(s => (s.id === tempId ? savedSec : s)) }
+                        ? { ...p, sections: (p.sections || []).map(s => (s.id === tempId ? mergedSaved : s)) }
                         : p
                 )));
+                if (hasConcurrentEdit && savedSec?.id) {
+                    await API.patch(`sections/${savedSec.id}/`, { content_data: resolvedContent }).catch(() => { });
+                }
                 // Persist exact sequential order across existing numeric sections
-                const withSaved = newSections.map(s => (s.id === tempId ? savedSec : s));
+                const withSaved = sectionsRef.current.map(s => (s.id === tempId ? mergedSaved : s));
                 if (withSaved.every(s => /^\d+$/.test(String(s.id)))) {
                     await API.post('sections/reorder/', {
                         page_id: activePageObj.id,
                         ordered_ids: withSaved.map(s => Number(s.id)),
-                    }).catch(() => {});
+                    }).catch(() => { });
                 }
                 setSaveStatus('saved');
                 setLastSavedAt(Date.now());
@@ -1078,6 +1177,14 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
             notify("Unlock this section before deleting it.", "info");
             return false;
         }
+        // Cancel any pending debounced autosave for this section before deleting it
+        const sidKey = String(sectionId);
+        if (pendingPatchTimersRef.current[sidKey]) {
+            clearTimeout(pendingPatchTimersRef.current[sidKey]);
+            delete pendingPatchTimersRef.current[sidKey];
+        }
+        delete pendingPatchPayloadsRef.current[sidKey];
+        delete patchRevisionRef.current[sidKey];
         const newSections = currentSections
             .filter(s => String(s.id) !== String(sectionId))
             .map((s, idx) => ({ ...s, order: idx }));
@@ -1168,14 +1275,14 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
                             : p
                     )));
                     if (clonedData._editor) {
-                        await API.patch(`sections/${savedClone.id}/`, { content_data: clonedData }).catch(() => {});
+                        await API.patch(`sections/${savedClone.id}/`, { content_data: clonedData }).catch(() => { });
                     }
                     const withRealIds = newSections.map(s => (s.id === tempId ? savedClone : s));
                     if (activePageObj && /^\d+$/.test(String(activePageObj.id)) && withRealIds.every(s => /^\d+$/.test(String(s.id)))) {
                         await API.post('sections/reorder/', {
                             page_id: activePageObj.id,
                             ordered_ids: withRealIds.map(s => Number(s.id)),
-                        }).catch(() => {});
+                        }).catch(() => { });
                     }
                     setSaveStatus('saved');
                     setLastSavedAt(Date.now());
@@ -1221,7 +1328,7 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
                 if (mode === 'replace') {
                     for (const oldSec of currentSections) {
                         if (/^\d+$/.test(String(oldSec.id))) {
-                            await API.delete(`sections/${oldSec.id}/`).catch(() => {});
+                            await API.delete(`sections/${oldSec.id}/`).catch(() => { });
                         }
                     }
                 }
@@ -1325,7 +1432,7 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
             }
 
             setPortfolioMeta(prev => ({ ...prev, isPublished: true, publishedUrl: liveUrl }));
-            await navigator.clipboard.writeText(liveUrl).catch(() => {});
+            await navigator.clipboard.writeText(liveUrl).catch(() => { });
             setTerminalLogs(prev => [...prev, { type: "success", text: `[SUCCESS] Portfolio is now live at: ${liveUrl}` }]);
             notify(`Published live! URL copied to clipboard.`, "success");
             window.open(liveUrl, '_blank', 'noopener,noreferrer');
@@ -1353,10 +1460,16 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
 
     const handleResetWorkspace = async () => {
         if (!window.confirm("Are you sure you want to clear the canvas? This action cannot be undone.")) return;
+        Object.keys(pendingPatchTimersRef.current).forEach((secId) => {
+            clearTimeout(pendingPatchTimersRef.current[secId]);
+            delete pendingPatchTimersRef.current[secId];
+        });
+        pendingPatchPayloadsRef.current = {};
+        patchRevisionRef.current = {};
         const currentSections = sectionsRef.current;
         sectionsRef.current = [];
         commitHistory([], currentSections);
-        
+
         // Clear from database
         for (const sec of currentSections) {
             if (/^\d+$/.test(String(sec.id))) {
@@ -1416,11 +1529,23 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
             }));
         }
         if (Array.isArray(pagesRes.data) && pagesRes.data.length > 0) {
+            Object.keys(pendingPatchTimersRef.current).forEach((secId) => {
+                clearTimeout(pendingPatchTimersRef.current[secId]);
+                delete pendingPatchTimersRef.current[secId];
+            });
+            pendingPatchPayloadsRef.current = {};
+            patchRevisionRef.current = {};
             setPages(pagesRes.data);
             const firstPage = pagesRes.data[0];
             setActivePageState(firstPage.name);
-            setSections(sanitizeAndSortSections(firstPage.sections || []));
+            const sorted = sanitizeAndSortSections(firstPage.sections || []);
+            sectionsRef.current = sorted;
+            setSections(sorted);
             lastLoadedPage.current = firstPage.name;
+            if (cacheScope) {
+                writeScopedWorkspaceCache(cacheScope, 'sections', sorted, { stringifyJson: true });
+                writeScopedWorkspaceCache(cacheScope, 'pages', pagesRes.data, { stringifyJson: true });
+            }
             setSaveStatus('saved');
             setLastSavedAt(Date.now());
         }
@@ -1466,6 +1591,8 @@ export const WorkspaceProvider = ({ children, isPublicPreview = false, previewUs
         handleToggleSectionHidden,
         handleToggleSectionLocked,
         handleRenameSection,
+        markExperienceItemVerified,
+        moveExperienceItemToProjects,
         flushPendingSaves,
         handleDropSection,
         handleMoveSection,

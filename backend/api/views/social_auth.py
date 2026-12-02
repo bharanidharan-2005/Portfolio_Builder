@@ -5,6 +5,7 @@ import secrets
 import requests
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.middleware.csrf import get_token
 from django.utils import timezone
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token
@@ -185,6 +186,7 @@ class SocialLoginView(APIView):
 
         response = Response({
             'success': True,
+            'csrf_token': get_token(request),
             'access': tokens['access'],
             'refresh': tokens['refresh'],
             'workspace_code': workspace_code,

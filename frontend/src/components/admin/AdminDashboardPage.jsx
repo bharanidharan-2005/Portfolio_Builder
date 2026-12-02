@@ -229,9 +229,9 @@ export default function AdminDashboardPage() {
         setUserDetail((prev) =>
           prev
             ? {
-                ...prev,
-                user: { ...prev.user, ...res.data.user },
-              }
+              ...prev,
+              user: { ...prev.user, ...res.data.user },
+            }
             : prev
         );
       }
@@ -374,11 +374,10 @@ export default function AdminDashboardPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                  active
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${active
                     ? "bg-indigo-600 text-white"
                     : "text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-hover)]"
-                }`}
+                  }`}
               >
                 <Icon className="w-3.5 h-3.5" />
                 <span>{tab.label}</span>
@@ -1076,8 +1075,11 @@ export default function AdminDashboardPage() {
                     <Card>
                       <p className="text-xs text-[var(--text-muted)]">Cache &amp; Queue</p>
                       <p className="text-lg font-bold mt-1">{health.cache.status}</p>
-                      <p className="text-[11px] text-[var(--text-muted)] mt-1">
-                        Background tasks: {health.background_queue.mode}
+                      <p className="text-[11px] text-[var(--text-muted)] mt-1" title={health.background_queue.detail || ""}>
+                        Queue: {health.background_queue.mode}
+                        {health.background_queue.configured
+                          ? ` (${health.background_queue.worker_count || 0} workers)`
+                          : ""}
                       </p>
                     </Card>
 
